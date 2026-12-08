@@ -1,7 +1,5 @@
 begin;
 
-alter table public.users alter column role set default 'OUTSIDER';
-
 -- New profiles start as outsiders. The existing admin update policy handles promotion.
 drop policy if exists "users self insert" on public.users;
 create policy "users self insert"
