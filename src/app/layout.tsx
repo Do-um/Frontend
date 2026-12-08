@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 
 import "./globals.css"
 
-const DEFAULT_SITE_URL = "https://doum-page.vercel.app"
+const DEFAULT_SITE_URL = "https://kmu-doum.vercel.app"
 const SITE_DESCRIPTION = "Official Do,um website"
 
 function resolveMetadataBase() {
