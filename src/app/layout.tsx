@@ -1,5 +1,7 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
+
+import { PwaRegistration } from "@/components/pwa-registration"
 
 import "./globals.css"
 
@@ -44,6 +46,7 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: "Do,um",
+  appleWebApp: { capable: true, title: "Do,um" },
   openGraph: {
     title: "Do,um",
     description: SITE_DESCRIPTION,
@@ -68,14 +71,18 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/favicon.png",
-    apple: "/favicon.png",
   },
 }
+
+export const viewport: Viewport = { themeColor: "#ffffff" }
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="ko">
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        {children}
+        <PwaRegistration />
+      </body>
     </html>
   )
 }
