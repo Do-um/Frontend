@@ -207,6 +207,7 @@ begin
       and auth_user_id = public.current_auth_user_id()
       and lower(email) = public.current_user_email()
       and public.is_allowed_login_email()
+      and role = 'OUTSIDER'
     );
 
     drop policy if exists "users self update" on public.users;

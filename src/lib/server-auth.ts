@@ -28,8 +28,6 @@ type ServerPublicUserRow = {
 const allowedLoginDomain = normalizeEmailDomain(
   process.env.ALLOWED_LOGIN_DOMAIN || process.env.NEXT_PUBLIC_ALLOWED_LOGIN_DOMAIN || "kookmin.ac.kr",
 )
-const adminEmails = new Set(parseEmailList(process.env.ADMIN_EMAILS || process.env.NEXT_PUBLIC_ADMIN_EMAILS))
-const doumMemberEmails = new Set(parseEmailList(process.env.DOUM_MEMBER_EMAILS || process.env.NEXT_PUBLIC_DOUM_MEMBER_EMAILS))
 
 function normalizeUserRole(role: string | null | undefined): ServerUserRole {
   if (role === "ADMIN") {
@@ -45,17 +43,6 @@ function normalizeUserRole(role: string | null | undefined): ServerUserRole {
 
 function normalizeEmailDomain(value: string) {
   return value.trim().replace(/^@+/, "").toLowerCase()
-}
-
-function parseEmailList(rawValue: string | undefined) {
-  if (!rawValue) {
-    return []
-  }
-
-  return rawValue
-    .split(/[\s,;]+/)
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean)
 }
 
 function isAuthSessionMissingError(error: { message?: string } | null | undefined) {
@@ -75,18 +62,6 @@ function getPrimaryEmail(authUser: SupabaseAuthUser) {
 
 function isAllowedLoginEmail(email: string) {
   return email.endsWith(`@${allowedLoginDomain}`)
-}
-
-function resolveInitialRole(email: string): ServerUserRole {
-  if (adminEmails.has(email)) {
-    return "ADMIN"
-  }
-
-  if (doumMemberEmails.has(email)) {
-    return "DOUM_MEMBER"
-  }
-
-  return "OUTSIDER"
 }
 
 function getDisplayName(authUser: SupabaseAuthUser) {
@@ -178,7 +153,6 @@ async function ensureServerPublicUser(supabase: SupabaseClient, authUser: Supaba
         name: getDisplayName(authUser),
         profile_image_url: getProfileImageUrl(authUser),
         provider: getProviderName(authUser),
-        role: resolveInitialRole(email),
       })
       .select("id, auth_user_id, email, name, profile_image_url, provider, role")
       .single()

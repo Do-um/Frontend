@@ -59,10 +59,6 @@ function isAllowedLoginEmail(email: string) {
   return email.toLowerCase().endsWith(`@${allowedLoginDomain}`)
 }
 
-function resolveInitialRole(email: string): NormalizedUserRole {
-  return "OUTSIDER"
-}
-
 function dispatchAuthStateChanged() {
   if (typeof window === "undefined") {
     return
@@ -180,7 +176,6 @@ async function insertPublicUser(client: SupabaseClient, authUser: SupabaseAuthUs
       name: getDisplayName(authUser),
       profile_image_url: getProfileImageUrl(authUser),
       provider: getProviderName(authUser),
-      role: resolveInitialRole(email),
     })
     .select("id, auth_user_id, email, name, profile_image_url, provider, role, created_at, updated_at")
     .single()

@@ -18,15 +18,13 @@
 - `ALLOWED_LOGIN_DOMAIN`
   - Server-side allowed email domain.
   - Defaults to `NEXT_PUBLIC_ALLOWED_LOGIN_DOMAIN` or `kookmin.ac.kr`.
-- `ADMIN_EMAILS`
-  - Comma, space, or newline separated email list.
-- `DOUM_MEMBER_EMAILS`
-  - Comma, space, or newline separated email list.
 
 ## Notes
 - The OAuth callback route is implemented at `src/app/auth/callback/route.ts`.
 - Login button starts Supabase Google OAuth directly and exchanges the PKCE code on the server.
-- The callback route also syncs the `users` profile server-side, so admin/member bootstrap no longer depends on browser env values.
+- The callback route also syncs the `users` profile server-side. New profiles start as `OUTSIDER`. Existing admins grant member and admin roles in the site’s user management screen.
+- Before rolling out the role restriction, verify an existing admin can sign in. Deploy the profile code that omits `role` before applying the restriction so older callbacks cannot interrupt first-time sign-in.
+- For a fresh environment, a database operator must assign the first admin role after that user signs in.
 - Auth state is refreshed through `proxy.ts`, so production should keep the Supabase env configured on Vercel.
 - Public reads and authenticated writes depend on Supabase Auth/DB/Storage policies being configured on the project.
 - Run `docs/supabase-schema.sql` first if the Supabase project does not already have the tables/columns from this app.
