@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Self-hosted Pretendard; each unicode-range subset loads only when its glyphs appear. */
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 /* 로고의 파란색과 노란색을 기반으로 따뜻하고 현대적인 디자인 테마 적용 */
 :root {
@@ -63,8 +65,8 @@
 }
 
 @theme inline {
-  --font-sans: "Geist", "Geist Fallback";
-  --font-mono: "Geist Mono", "Geist Mono Fallback";
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
