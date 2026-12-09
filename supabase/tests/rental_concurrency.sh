@@ -34,7 +34,6 @@ outsider='00000000-0000-4000-8000-000000000103'
 new_user='00000000-0000-4000-8000-000000000104'
 admin='00000000-0000-4000-8000-000000000105'
 new_email='new-user@kookmin.ac.kr'
-rpc_signature='public.create_rental(bigint,integer,date,date,text)'
 "${psql[@]}" <<SQL
 insert into public.users (id, auth_user_id, email, name, role) values
   (101, '$member_a', 'member-a@example.test', 'Member A', 'DOUM_MEMBER'),
@@ -83,14 +82,14 @@ echo 'PASS: New profiles start as outsiders; only the admin can grant membership
 concurrent_date="date '$booking_date'"
 request_a="$(reserve 1 "$concurrent_date" A)"
 request_b="$(reserve 1 "$concurrent_date" B)"
-expect_sqlstate 42501 draft_closed "$(caller "$member_a") $request_a"
-# Enable the draft only inside this disposable database.
-"${psql[@]}" -c "grant execute on function $rpc_signature to authenticated"
+expect_sqlstate 42501 direct_insert "$(caller "$member_a")
+  insert into public.rentals (rental_item_id, user_id, quantity, start_date, end_date, purpose, status)
+  values (1, '101', 1, $concurrent_date, $concurrent_date, 'Direct', 'RENTED');"
 expect_sqlstate 42501 anonymous "set role anon; $request_a"
 expect_sqlstate 28000 missing_session "set role authenticated; $request_a"
 expect_sqlstate 42501 outsider "$(caller "$outsider") $request_a"
 [[ "$("${psql[@]}" -c "select count(*) from public.rentals")" == 0 ]]
-echo 'PASS: Draft permissions, anonymous access, missing session, and outsider checks.'
+echo 'PASS: Direct insert blocked; anonymous, missing session, and outsider calls rejected.'
 
 today="(statement_timestamp() at time zone 'Asia/Seoul')::date"
 "${psql[@]}" -c "$(caller "$member_b") $(reserve 2 "$today" Today)" >/dev/null
