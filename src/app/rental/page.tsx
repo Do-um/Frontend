@@ -3,10 +3,11 @@
 import dynamic from "next/dynamic"
 import Image from "next/image"
 import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react"
-import { PencilLine, Plus, Search, Sparkles, Trash2, X } from "lucide-react"
+import { PencilLine, Plus, Search, Trash2, X } from "lucide-react"
 import type { DateRange } from "react-day-picker"
 
 import { MarkdownContent } from "@/components/common/markdown-content"
+import { PageIntro } from "@/components/common/page-intro"
 import { HeaderNav } from "@/components/header-nav"
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar"
 import { Button } from "@/components/ui/button"
@@ -602,20 +603,47 @@ export default function RentalPage() {
     >
       <HeaderNav />
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pb-20 sm:pt-12 lg:pt-16">
-        <section className="mb-14 flex flex-col items-center text-center">
-          <div className="animate-float relative flex h-24 w-24 items-center justify-center rounded-full bg-white/70 shadow-[0_18px_50px_rgba(65,106,133,0.12)] backdrop-blur-sm sm:h-28 sm:w-28">
-            <Image src="/doum-logo-large.png" alt="DO,UM 로고" width={62} height={88} priority />
-          </div>
-          <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/80 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6a7d88] sm:mt-8 sm:text-xs sm:tracking-[0.22em]">
-            <Sparkles className="size-3.5" />
-            Rental
-          </p>
-          <h1 className="mt-6 text-4xl font-black tracking-tight text-black sm:text-5xl">물품 대여</h1>
-          <p className="mt-4 max-w-3xl text-base text-[#677680] sm:text-lg">
-            동아리 내 대여 가능 물품 목록 신청 후 사용
-          </p>
-        </section>
+      <main className="home-container home-section pb-20">
+        <PageIntro
+          className="mb-10 lg:mb-12"
+          index="Rental"
+          title="물품 대여"
+          description="동아리에서 대여할 수 있는 물품 목록입니다. 신청 후 사용해 주세요."
+          aside={
+                <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+                  <div className="relative w-full sm:max-w-xs">
+                    <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#7b8f99]" />
+                    <Input
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      placeholder="물품 이름 또는 분류 검색"
+                      className="h-11 rounded-full border-[#d7e5ee] bg-white/90 pl-11 pr-11 text-sm text-[#243440] placeholder:text-[#8ca0aa]"
+                    />
+                    {searchQuery ? (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-3 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[#7b8f99] transition hover:bg-[#eef4f8] hover:text-[#355264]"
+                        aria-label="검색어 지우기"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    ) : null}
+                  </div>
+                  {canManageRentalItems ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setEditorState({ mode: "create", item: null })}
+                      className="w-full rounded-full border-[#d7e5ee] bg-white/90 px-4 text-[#355264] hover:bg-white sm:w-auto"
+                    >
+                      <Plus className="size-4" />
+                      물품 추가
+                    </Button>
+                  ) : null}
+                </div>
+          }
+        />
 
         {error ? (
           <div className="mb-8 rounded-2xl border border-[#f1cccc] bg-[#fff6f6] px-5 py-4 text-sm text-[#9a3b3b]">
@@ -624,56 +652,19 @@ export default function RentalPage() {
         ) : null}
 
         <section>
-          <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">대여 가능 물품</h2>
-              <p className="mt-1 text-sm text-gray-600">
-                {searchQuery.trim() ? (
-                  <>
-                    검색 결과 <span className="font-semibold text-gray-900">{filteredItems.length}</span>개
-                    <span className="mx-1 text-gray-400">/</span>전체
-                    <span className="ml-1 font-semibold text-gray-900">{items.length}</span>개 물품
-                  </>
-                ) : (
-                  <>
-                    총 <span className="font-semibold text-gray-900">{items.length}</span>개 물품
-                  </>
-                )}
-              </p>
-            </div>
-            <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
-              <div className="relative w-full sm:max-w-xs">
-                <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#7b8f99]" />
-                <Input
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="물품 이름 또는 분류 검색"
-                  className="h-11 rounded-full border-[#d7e5ee] bg-white/90 pl-11 pr-11 text-sm text-[#243440] placeholder:text-[#8ca0aa]"
-                />
-                {searchQuery ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[#7b8f99] transition hover:bg-[#eef4f8] hover:text-[#355264]"
-                    aria-label="검색어 지우기"
-                  >
-                    <X className="size-4" />
-                  </button>
-                ) : null}
-              </div>
-              {canManageRentalItems ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setEditorState({ mode: "create", item: null })}
-                  className="w-full rounded-full border-[#d7e5ee] bg-white/90 px-4 text-[#355264] hover:bg-white sm:w-auto"
-                >
-                  <Plus className="size-4" />
-                  물품 추가
-                </Button>
-              ) : null}
-            </div>
-          </div>
+          <p className="mb-6 text-sm text-[#4a5a66]">
+            {searchQuery.trim() ? (
+              <>
+                검색 결과 <span className="font-semibold text-gray-900">{filteredItems.length}</span>개
+                <span className="mx-1 text-gray-400">/</span>전체
+                <span className="ml-1 font-semibold text-gray-900">{items.length}</span>개 물품
+              </>
+            ) : (
+              <>
+                총 <span className="font-semibold text-gray-900">{items.length}</span>개 물품
+              </>
+            )}
+          </p>
           {deleteError ? (
             <div className="mb-6 rounded-2xl border border-[#f1cccc] bg-[#fff6f6] px-5 py-4 text-sm text-[#9a3b3b]">
               {deleteError}
@@ -681,7 +672,7 @@ export default function RentalPage() {
           ) : null}
 
           {loadingItems ? (
-            <div className="rounded-2xl bg-white px-6 py-8 text-center text-sm text-gray-500 shadow-[0_8px_20px_rgba(0,0,0,0.08)]">
+            <div className="rounded-2xl bg-white px-6 py-8 text-center text-sm text-gray-500">
               대여 물품 정보를 불러오는 중입니다...
             </div>
           ) : filteredItems.length ? (
@@ -693,8 +684,8 @@ export default function RentalPage() {
                 return (
                   <article
                     key={item.itemId}
-                    className={`overflow-hidden rounded-[18px] bg-white shadow-[0_8px_20px_rgba(0,0,0,0.08)] transition-transform duration-200 hover:-translate-y-1 sm:rounded-2xl ${
-                      selectedItemId === item.itemId ? "ring-2 ring-[#9ec6df] shadow-[0_18px_34px_rgba(72,122,151,0.18)]" : ""
+                    className={`overflow-hidden rounded-2xl border border-[#e3ecf1] bg-white/90 transition-colors duration-200 hover:border-[#c9dae6] ${
+                      selectedItemId === item.itemId ? "ring-2 ring-[#9ec6df]" : ""
                     }`}
                     onClick={() => handleOpen(item.itemId)}
                     role="button"
@@ -788,7 +779,7 @@ export default function RentalPage() {
               })}
             </div>
           ) : (
-            <div className="rounded-2xl bg-white px-6 py-8 text-center text-sm text-gray-500 shadow-[0_8px_20px_rgba(0,0,0,0.08)]">
+            <div className="rounded-2xl bg-white px-6 py-8 text-center text-sm text-gray-500">
               {searchQuery.trim() ? "검색 조건에 맞는 물품이 없습니다." : "등록된 대여 물품이 없습니다."}
             </div>
           )}
@@ -1022,9 +1013,9 @@ export default function RentalPage() {
           </section>
         ) : null}
 
-        <section className="mt-12 rounded-2xl bg-white/88 p-6 shadow-[0_8px_20px_rgba(0,0,0,0.08)]">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-gray-900">내 대여 현황</h2>
+        <section className="mt-16 rounded-2xl border border-[#d3e1eb] bg-white/80 p-6">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <h2 className="home-subtitle shrink-0">내 대여 현황</h2>
             <p className="text-sm text-gray-600">
               {isLoggedIn && canUseRentalActions
                 ? `현재 대여 중 ${activeRentals.length}건`

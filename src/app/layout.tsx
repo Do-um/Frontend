@@ -1,10 +1,14 @@
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
+import { Space_Grotesk } from "next/font/google"
 
 import "./globals.css"
 
+// Latin display face; Hangul falls back to Pretendard via --font-display.
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], weight: ["300", "500", "700"], variable: "--font-space-grotesk" })
+
 const DEFAULT_SITE_URL = "https://kmu-doum.vercel.app"
-const SITE_DESCRIPTION = "Official Do,um website"
+const SITE_DESCRIPTION = "Official DO,UM website"
 
 function resolveMetadataBase() {
   const candidates = [
@@ -39,16 +43,16 @@ function resolveMetadataBase() {
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
   title: {
-    default: "Do,um",
-    template: "%s | Do,um",
+    default: "DO,UM",
+    template: "%s | DO,UM",
   },
   description: SITE_DESCRIPTION,
-  applicationName: "Do,um",
+  applicationName: "DO,UM",
   openGraph: {
-    title: "Do,um",
+    title: "DO,UM",
     description: SITE_DESCRIPTION,
     url: "/",
-    siteName: "Do,um",
+    siteName: "DO,UM",
     locale: "ko_KR",
     type: "website",
     images: [
@@ -56,13 +60,13 @@ export const metadata: Metadata = {
         url: "/hero-banner.svg",
         width: 1280,
         height: 366,
-        alt: "Do,um website preview",
+        alt: "DO,UM website preview",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Do,um",
+    title: "DO,UM",
     description: SITE_DESCRIPTION,
     images: ["/hero-banner.svg"],
   },
@@ -74,7 +78,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ko">
+    <html lang="ko" className={spaceGrotesk.variable}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   )

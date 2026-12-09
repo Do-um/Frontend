@@ -19,6 +19,7 @@ import {
 
 import { MarkdownContent } from "@/components/common/markdown-content"
 import { ActivityEditorDialog } from "@/components/pages/activity-editor-dialog"
+import { PageIntro } from "@/components/common/page-intro"
 import { HeaderNav } from "@/components/header-nav"
 import { SiteFooter } from "@/components/site-footer"
 import { Button } from "@/components/ui/button"
@@ -36,9 +37,7 @@ type ActivityArchiveMode = "all" | "study"
 type ActivitiesLandingPageProps = {
   mode?: ActivityArchiveMode
   archiveLabel?: string
-  heroTitle?: string
   heroDescription?: string
-  sectionEyebrow?: string
   sectionTitle?: string
   emptyTitle?: string
   emptyDescription?: string
@@ -272,17 +271,16 @@ function ActivityCard({
   const primaryImage = activity.activityImages[0]
   const target = inferActivityLinkByType(activity)
   const participantSummary = formatParticipantSummary(activity)
-  const activityYears = getActivityYears(activity)
 
   return (
     <button type="button" onClick={() => onSelect(activity)} className="group flex h-full w-full text-left">
-      <Card className="flex h-full w-full flex-col overflow-hidden rounded-[22px] border border-white/80 bg-white/85 py-0 shadow-[0_14px_30px_rgba(37,74,91,0.08)] backdrop-blur-sm transition duration-200 group-hover:-translate-y-1 group-hover:shadow-[0_28px_60px_rgba(37,74,91,0.14)] sm:rounded-[28px] sm:shadow-[0_20px_40px_rgba(37,74,91,0.08)]">
-        <div className="relative aspect-[0.94/1] overflow-hidden bg-[linear-gradient(135deg,#dcecf2,#edf4e8)] sm:aspect-[1.6/1]">
+      <Card className="flex h-full w-full flex-col gap-0 rounded-none border-0 bg-transparent py-0 shadow-none">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#e4edf2]">
           {primaryImage ? (
             <img
               src={resolveMediaUrl(primaryImage) || ""}
               alt={activity.activityId}
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] motion-reduce:transition-none"
             />
           ) : (
             <div className="flex h-full items-center justify-center">
@@ -290,23 +288,15 @@ function ActivityCard({
             </div>
           )}
           <div className="absolute left-2 top-2 right-2 flex flex-wrap items-center gap-1 sm:left-4 sm:right-4 sm:top-4 sm:gap-2">
-            <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#567289] shadow-sm sm:px-3 sm:text-xs">
+            <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-[#3d79a8] sm:px-3 sm:text-xs">
               {target.label}
             </span>
-            {activityYears.map((year) => (
-              <span
-                key={`${activity.id}-${year}`}
-                className="rounded-full border border-white/80 bg-[#7cb8e8]/90 px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm sm:px-3 sm:text-xs"
-              >
-                {year}
-              </span>
-            ))}
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col p-3 sm:p-5">
-          <div className="min-w-0 min-h-[4rem] sm:min-h-[6.25rem]">
-            <h2 className="overflow-hidden text-[0.95rem] font-bold leading-6 text-[#1f2a33] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-lg sm:leading-7">
+        <div className="flex flex-1 flex-col pt-3 sm:pt-4">
+          <div className="min-w-0">
+            <h2 className="overflow-hidden text-[0.95rem] font-semibold leading-6 text-[#13202a] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-lg sm:leading-7">
               {activity.activityId}
             </h2>
             <MarkdownContent
@@ -316,24 +306,24 @@ function ActivityCard({
             />
           </div>
 
-          <div className="mt-3 flex min-h-[2.5rem] flex-wrap content-start items-start gap-1.5 text-[11px] text-[#74838c] sm:mt-5 sm:min-h-[5rem] sm:gap-2 sm:text-xs">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f6f9] px-2.5 py-1 sm:gap-1.5 sm:px-3 sm:py-1.5">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#74838c] sm:text-xs">
+            <span className="inline-flex items-center gap-1 sm:gap-1.5">
               <CalendarDays className="size-3 sm:size-3.5" />
               {formatActivityPeriod(activity.activityDate)}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f6f9] px-2.5 py-1 sm:gap-1.5 sm:px-3 sm:py-1.5">
+            <span className="inline-flex items-center gap-1 sm:gap-1.5">
               <Images className="size-3 sm:size-3.5" />
               {activity.activityImages.length}장
             </span>
             {participantSummary ? (
-              <span className="hidden max-w-full items-center gap-1.5 rounded-full bg-[#f1f6f9] px-3 py-1.5 sm:inline-flex">
+              <span className="hidden max-w-full items-center gap-1.5 sm:inline-flex">
                 <Users className="size-3.5" />
                 <span className="max-w-[12rem] truncate sm:max-w-[14rem]">{participantSummary}</span>
               </span>
             ) : null}
           </div>
 
-          <div className="mt-auto hidden items-center gap-3 pt-5 text-xs text-[#74838c] sm:flex">
+          <div className="mt-auto hidden items-center gap-3 pt-2 text-xs text-[#8a98a0] sm:flex">
             <div className="flex items-center gap-1.5">
               <Clock3 className="size-3.5" />
               <span>{formatAbsoluteDate(activity.createdAt)}</span>
@@ -347,9 +337,9 @@ function ActivityCard({
 
 function ActivityCardSkeleton() {
   return (
-    <Card className="overflow-hidden rounded-[22px] border border-white/80 bg-white/80 py-0 sm:rounded-[28px]">
-      <div className="aspect-[0.94/1] animate-pulse bg-[#dfe9ee] sm:aspect-[1.6/1]" />
-      <div className="space-y-3 p-3 sm:space-y-4 sm:p-5">
+    <Card className="gap-0 rounded-none border-0 bg-transparent py-0 shadow-none">
+      <div className="aspect-[4/3] animate-pulse rounded-2xl bg-[#dfe9ee]" />
+      <div className="space-y-3 pt-4">
         <div className="h-5 w-3/4 animate-pulse rounded-full bg-[#e8eef1]" />
         <div className="h-4 w-full animate-pulse rounded-full bg-[#eef2f4]" />
         <div className="h-4 w-2/3 animate-pulse rounded-full bg-[#eef2f4]" />
@@ -364,10 +354,8 @@ function ActivityCardSkeleton() {
 
 export function ActivitiesLandingPage({
   mode = "all",
-  archiveLabel = "Activity Archive",
-  heroTitle = "Our Activity",
-  heroDescription = "Fun, Value, Learning = Together",
-  sectionEyebrow = "DO,UM STORYBOARD",
+  archiveLabel = "Activity archive",
+  heroDescription = "두음이 함께해 온 교육 봉사와 교류 활동을 모았습니다.",
   sectionTitle = "활동 기록",
   emptyTitle = "등록된 활동이 없습니다.",
   emptyDescription = "`introduce`와 `introduce_activity_image` 테이블에 데이터가 들어오면 이 영역이 바로 카드형 기록 보드로 채워집니다.",
@@ -512,67 +500,51 @@ export function ActivitiesLandingPage({
       className="min-h-screen bg-cover bg-center bg-no-repeat bg-scroll text-[#1f2730] lg:bg-fixed"
       style={{ backgroundImage: "url('/home-bg.png')" }}
     >
-      <div className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 bg-white/8" />
-        <div className="pointer-events-none absolute -right-32 top-24 h-96 w-96 rounded-full border border-white/50" />
-        <div className="pointer-events-none absolute -right-24 top-36 h-[30rem] w-[30rem] rounded-full border border-white/35" />
-        <div className="pointer-events-none absolute -left-24 top-[28rem] h-80 w-80 rounded-full bg-[#d9edf4]/20 blur-3xl" />
-
+      <div className="relative">
         <div className="relative">
           <HeaderNav />
 
-          <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pb-20 sm:pt-12 lg:pt-16">
-            <section className="flex flex-col items-center text-center">
-              <div className="animate-float relative flex h-24 w-24 items-center justify-center rounded-full bg-white/70 shadow-[0_18px_50px_rgba(65,106,133,0.12)] backdrop-blur-sm sm:h-28 sm:w-28">
-                <Image src="/doum-logo-large.png" alt="DO,UM 로고" width={62} height={88} priority />
-              </div>
-              <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/80 px-4 py-2 text-[11px] font-semibold tracking-[0.18em] text-[#6a7d88] uppercase sm:mt-8 sm:text-xs sm:tracking-[0.22em]">
-                <Sparkles className="size-3.5" />
-                {archiveLabel}
-              </p>
-              <h1 className="mt-5 text-3xl font-black tracking-tight text-black sm:mt-6 sm:text-5xl">{heroTitle}</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#677680] sm:mt-4 sm:text-lg">{heroDescription}</p>
-            </section>
-
-            <section className="mt-10 rounded-[28px] border border-white/70 bg-white/68 p-4 shadow-[0_24px_60px_rgba(48,72,88,0.08)] backdrop-blur-md sm:mt-14 sm:rounded-[36px] sm:p-8">
-              <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-[#6f8590]">{sectionEyebrow}</p>
-                  <h2 className="mt-2 text-2xl font-bold text-[#1d2a34]">{sectionTitle}</h2>
-                </div>
+          <main className="home-container home-section pb-20">
+            <PageIntro
+              index={archiveLabel}
+              title={sectionTitle}
+              description={heroDescription}
+              aside={
                 <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-                  <p className="text-sm text-[#72828c]">
-                    총 <span className="font-semibold text-[#294255]">{yearFilteredActivities.length}</span>개의 활동
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setSortOrder((current) => (current === "latest" ? "oldest" : "latest"))
-                      setPage(1)
-                    }}
-                    className={`w-full rounded-full px-4 shadow-sm sm:w-auto ${
-                      sortOrder === "latest"
-                        ? "border-[#85b7e7] bg-[#7cb8e8] text-white hover:bg-[#65a6d8] hover:text-white"
-                        : "border-[#d7e5ee] bg-white/80 text-[#355264] hover:bg-white"
-                    }`}
-                  >
-                    {sortOrder === "latest" ? "최신순" : "오래된순"}
-                  </Button>
-                  {isAdmin ? (
+                    <p className="text-sm text-[#72828c]">
+                      총 <span className="font-semibold text-[#294255]">{yearFilteredActivities.length}</span>개의 활동
+                    </p>
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setEditorState({ mode: "create", activity: null })}
-                      className="w-full rounded-full border-[#d7e5ee] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
+                      onClick={() => {
+                        setSortOrder((current) => (current === "latest" ? "oldest" : "latest"))
+                        setPage(1)
+                      }}
+                      className={`w-full rounded-full px-4 shadow-sm sm:w-auto ${
+                        sortOrder === "latest"
+                          ? "border-[#85b7e7] bg-[#7cb8e8] text-white hover:bg-[#65a6d8] hover:text-white"
+                          : "border-[#d7e5ee] bg-white/80 text-[#355264] hover:bg-white"
+                      }`}
                     >
-                      <Plus className="size-4" />
-                      추가하기
+                      {sortOrder === "latest" ? "최신순" : "오래된순"}
                     </Button>
-                  ) : null}
-                </div>
-              </div>
+                    {isAdmin ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditorState({ mode: "create", activity: null })}
+                        className="w-full rounded-full border-[#d7e5ee] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
+                      >
+                        <Plus className="size-4" />
+                        추가하기
+                      </Button>
+                    ) : null}
+                  </div>
+              }
+            />
 
+            <section className="mt-10 lg:mt-12">
               {availableYears.length ? (
                 <div className="-mx-1 mb-8 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                   <button
@@ -599,7 +571,7 @@ export function ActivitiesLandingPage({
                       }}
                       className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
                         selectedYear === year
-                          ? "bg-[#7cb8e8] text-white shadow-sm"
+                          ? "bg-[#1f2730] text-white shadow-sm"
                           : "border border-[#d7e5ee] bg-white/80 text-[#355264] hover:bg-white"
                       }`}
                     >
@@ -610,7 +582,7 @@ export function ActivitiesLandingPage({
               ) : null}
 
               {loading ? (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-3">
                   {Array.from({ length: PAGE_SIZE }).map((_, index) => (
                     <ActivityCardSkeleton key={index} />
                   ))}
@@ -642,7 +614,7 @@ export function ActivitiesLandingPage({
 
               {!loading && !error && currentActivities.length ? (
                 <>
-                  <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-3">
                     {currentActivities.map((activity) => (
                       <ActivityCard key={activity.id} activity={activity} onSelect={openActivityDetail} />
                     ))}

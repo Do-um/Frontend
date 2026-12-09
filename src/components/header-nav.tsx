@@ -90,7 +90,7 @@ export function HeaderNav() {
     <header className="sticky top-0 z-50 w-full border-b border-black/8 bg-white/72 px-4 py-3 backdrop-blur-md sm:px-6 lg:relative lg:top-auto lg:z-40 lg:bg-transparent lg:px-6 xl:px-8">
       <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4">
         <Link href="/" className="flex h-11 w-11 items-center justify-center transition-opacity hover:opacity-80 sm:h-12 sm:w-12">
-          <Image src="/logo.png" alt="Do,um 로고" width={45} height={45} priority />
+          <Image src="/logo.png" alt="DO,UM 로고" width={45} height={45} priority />
         </Link>
 
         <nav className="hidden items-center gap-4 lg:flex xl:gap-6">

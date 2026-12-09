@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 
 import { MarkdownContent } from "@/components/common/markdown-content"
+import { PageIntro } from "@/components/common/page-intro"
 import { HeaderNav } from "@/components/header-nav"
 import { SiteFooter } from "@/components/site-footer"
 import { Button } from "@/components/ui/button"
@@ -142,13 +143,13 @@ function ProjectCard({
 
   return (
     <button type="button" onClick={() => onSelect(project)} className="group flex h-full w-full text-left">
-      <Card className="flex h-full w-full flex-col overflow-hidden rounded-[22px] border border-white/80 bg-white/85 py-0 shadow-[0_14px_30px_rgba(37,74,91,0.08)] backdrop-blur-sm transition duration-200 group-hover:-translate-y-1 group-hover:shadow-[0_28px_60px_rgba(37,74,91,0.14)] sm:rounded-[28px] sm:shadow-[0_20px_40px_rgba(37,74,91,0.08)]">
-        <div className="relative aspect-[0.94/1] overflow-hidden bg-[linear-gradient(135deg,#dcecf2,#edf4e8)] sm:aspect-[1.65/1]">
+      <Card className="flex h-full w-full flex-col gap-0 rounded-none border-0 bg-transparent py-0 shadow-none">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#e4edf2]">
           {project.thumbnailUrl ? (
             <img
               src={resolveMediaUrl(project.thumbnailUrl) || ""}
               alt={project.title}
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] motion-reduce:transition-none"
             />
           ) : (
             <div className="flex h-full items-center justify-center">
@@ -162,7 +163,7 @@ function ProjectCard({
                 PINNED
               </span>
             ) : null}
-            <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#567289] shadow-sm sm:px-3 sm:text-xs">
+            <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-medium text-[#3d79a8] sm:px-3 sm:text-xs">
               {project.teamName || "DO,UM"}
             </span>
           </div>
@@ -174,12 +175,12 @@ function ProjectCard({
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col p-3 sm:p-5">
-          <div className="flex min-h-[1.5rem] flex-wrap content-start gap-1 sm:min-h-[2rem] sm:gap-2">
+        <div className="flex flex-1 flex-col pt-3 sm:pt-4">
+          <div className="flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-[#3d79a8] sm:text-xs">
             {projectYears.map((year) => (
               <span
                 key={`${project.projectId}-${year}`}
-                className="rounded-full border border-[#cfe0eb] bg-[#eef6fb] px-2.5 py-1 text-[10px] font-semibold text-[#44657b] sm:px-3 sm:text-xs"
+                className="font-medium"
               >
                 {year}
               </span>
@@ -187,15 +188,15 @@ function ProjectCard({
             {project.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-[#dbe7ef] bg-[#f7fbfd] px-2.5 py-1 text-[10px] font-medium text-[#557286] sm:px-3 sm:text-xs"
+                className="text-[#6a8597]"
               >
                 #{tag}
               </span>
             ))}
           </div>
 
-          <div className="mt-3 min-h-[4rem] sm:mt-4 sm:min-h-[6.25rem]">
-            <h2 className="overflow-hidden text-[0.95rem] font-bold leading-6 text-[#1f2a33] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-lg sm:leading-7">
+          <div className="mt-2">
+            <h2 className="overflow-hidden text-[0.95rem] font-semibold leading-6 text-[#13202a] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-lg sm:leading-7">
               {project.title}
             </h2>
             <MarkdownContent
@@ -205,16 +206,16 @@ function ProjectCard({
             />
           </div>
 
-          <div className="mt-auto flex min-h-[2.5rem] flex-wrap content-start items-start gap-1.5 pt-3 text-[11px] text-[#74838c] sm:min-h-[5rem] sm:gap-2 sm:pt-5 sm:text-xs">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f6f9] px-2.5 py-1 sm:gap-1.5 sm:px-3 sm:py-1.5">
+          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-[11px] text-[#74838c] sm:text-xs">
+            <span className="inline-flex items-center gap-1 sm:gap-1.5">
               <Users className="size-3 sm:size-3.5" />
               {project.members.length}명
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#f1f6f9] px-2.5 py-1 sm:gap-1.5 sm:px-3 sm:py-1.5">
+            <span className="inline-flex items-center gap-1 sm:gap-1.5">
               <Images className="size-3 sm:size-3.5" />
               {galleryImages.length}장
             </span>
-            <span className="hidden items-center gap-1.5 rounded-full bg-[#f1f6f9] px-3 py-1.5 sm:inline-flex">
+            <span className="hidden items-center gap-1.5 sm:inline-flex">
               <CalendarDays className="size-3.5" />
               {formatDate(project.updatedAt)}
             </span>
@@ -227,9 +228,9 @@ function ProjectCard({
 
 function ProjectCardSkeleton() {
   return (
-    <Card className="overflow-hidden rounded-[22px] border border-white/80 bg-white/80 py-0 sm:rounded-[28px]">
-      <div className="aspect-[0.94/1] animate-pulse bg-[#dfe9ee] sm:aspect-[1.65/1]" />
-      <div className="space-y-3 p-3 sm:space-y-4 sm:p-5">
+    <Card className="gap-0 rounded-none border-0 bg-transparent py-0 shadow-none">
+      <div className="aspect-[4/3] animate-pulse rounded-2xl bg-[#dfe9ee]" />
+      <div className="space-y-3 pt-4">
         <div className="flex gap-2">
           <div className="h-6 w-20 animate-pulse rounded-full bg-[#eef2f4]" />
           <div className="h-6 w-16 animate-pulse rounded-full bg-[#eef2f4]" />
@@ -388,51 +389,32 @@ export function ProjectsShowcasePage() {
       className="min-h-screen bg-cover bg-center bg-no-repeat bg-scroll text-[#1f2730] lg:bg-fixed"
       style={{ backgroundImage: "url('/home-bg.png')" }}
     >
-      <div className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 bg-white/8" />
-        <div className="pointer-events-none absolute -left-20 top-32 h-96 w-96 rounded-full bg-[#daeef8]/20 blur-3xl" />
-        <div className="pointer-events-none absolute right-[-8rem] top-16 h-[32rem] w-[32rem] rounded-full border border-white/40" />
-        <div className="pointer-events-none absolute right-[-4rem] top-28 h-[26rem] w-[26rem] rounded-full border border-white/25" />
+      <div className="relative">
 
         <div className="relative">
           <HeaderNav />
 
-          <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pb-20 sm:pt-12 lg:pt-16">
-            <section className="mx-auto max-w-3xl text-center">
-              <div className="animate-float mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-white/72 shadow-[0_18px_50px_rgba(65,106,133,0.12)] backdrop-blur-sm sm:h-28 sm:w-28">
-                <Image src="/doum-logo-large.png" alt="DO,UM 로고" width={62} height={88} priority />
-              </div>
-              <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/80 px-4 py-2 text-[11px] font-semibold tracking-[0.18em] text-[#6a7d88] uppercase sm:mt-8 sm:text-xs sm:tracking-[0.22em]">
-                <Sparkles className="size-3.5" />
-                Project Archive
-              </p>
-              <h1 className="mt-5 text-3xl font-black tracking-tight text-black sm:mt-6 sm:text-5xl">Our Projects</h1>
-              <p className="mt-3 text-sm leading-6 text-[#677680] sm:mt-4 sm:text-lg">
-                What can't we do?
-              </p>
-            </section>
+          <main className="home-container home-section pb-20">
+            <PageIntro
+              index="Project archive"
+              title="프로젝트 기록"
+              description="스터디와 팀 활동에서 만든 프로젝트를 모았습니다."
+              aside={
+                isAdmin ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditorState({ mode: "create", project: null })}
+                    className="w-full rounded-full border-[#d7e5ee] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
+                  >
+                    <Plus className="size-4" />
+                    추가하기
+                  </Button>
+                ) : null
+              }
+            />
 
-            <section className="mt-10 rounded-[28px] border border-white/75 bg-white/68 p-4 shadow-[0_24px_60px_rgba(48,72,88,0.08)] backdrop-blur-md sm:mt-12 sm:rounded-[36px] sm:p-8">
-              <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-[#6f8590]">PROJECT ARCHIVE</p>
-                  <h2 className="mt-2 text-2xl font-bold text-[#1d2a34]">프로젝트 기록</h2>
-                </div>
-                {isAdmin ? (
-                  <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setEditorState({ mode: "create", project: null })}
-                      className="w-full self-end rounded-full border-[#d7e5ee] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
-                    >
-                      <Plus className="size-4" />
-                      추가하기
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-
+            <section className="mt-10 lg:mt-12">
               {availableYears.length ? (
                 <div className="-mx-1 mb-8 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                   <button
@@ -453,7 +435,7 @@ export function ProjectsShowcasePage() {
                       onClick={() => setSelectedYear(year)}
                       className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${
                         selectedYear === year
-                          ? "bg-[#7cb8e8] text-white shadow-sm"
+                          ? "bg-[#1f2730] text-white shadow-sm"
                           : "border border-[#d7e5ee] bg-white/80 text-[#355264] hover:bg-white"
                       }`}
                     >
@@ -464,7 +446,7 @@ export function ProjectsShowcasePage() {
               ) : null}
 
               {loading ? (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-3">
                   {Array.from({ length: 6 }).map((_, index) => (
                     <ProjectCardSkeleton key={index} />
                   ))}
@@ -506,7 +488,7 @@ export function ProjectsShowcasePage() {
               ) : null}
 
               {!loading && !error && orderedProjects.length ? (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-3">
                   {orderedProjects.map((project) => (
                     <ProjectCard key={project.projectId} project={project} onSelect={openProjectDetail} />
                   ))}

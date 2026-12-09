@@ -6,8 +6,8 @@ import { LoginForm } from "@/components/login-form"
 import { getServerAuthenticatedUser } from "@/lib/server-auth"
 
 export const metadata: Metadata = {
-  title: "Do,um - Login",
-  description: "Login page for Do,um",
+  title: "DO,UM - Login",
+  description: "Login page for DO,UM",
 }
 
 export default async function LoginPage() {

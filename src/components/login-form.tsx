@@ -68,17 +68,17 @@ export function LoginForm() {
             - p-12: 카드 내부 패딩 48px (넉넉한 공간)
             - shadow-lg: 큰 그림자 효과
         */}
-        <Card className="w-full max-w-md rounded-3xl border-2 bg-card p-12 shadow-2xl">
+        <Card className="w-full max-w-md rounded-3xl border border-[#d3e1eb] bg-white/85 p-10 shadow-none sm:p-12">
           {/* space-y-8: 자식 요소들 간 세로 간격 32px */}
           <div className="flex flex-col items-center space-y-8">
             {/* ========== 타이틀 영역 ========== */}
             <div className="text-center">
-              {/* Do,um 로고/제목
+              {/* DO,UM 로고/제목
                   - text-6xl: 매우 큰 글씨 (60px)
                   - font-bold: 굵은 글씨
                   - tracking-tight: 글자 간격 좁게
               */}
-              <h1 className="text-6xl font-bold tracking-tight">Do,um</h1>
+              <h1 className="text-5xl font-semibold tracking-[-0.025em] text-[#13202a]">DO,UM</h1>
 
               {/* 동아리 설명
                   - mt-4: 상단 마진 16px
@@ -106,7 +106,7 @@ export function LoginForm() {
             */}
             <Button
               variant="outline"
-              className="w-full max-w-sm rounded-full border-2 py-6 text-base font-medium shadow-md transition-all hover:scale-105 hover:shadow-lg hover:bg-accent/20 bg-transparent"
+              className="w-full max-w-sm rounded-full border border-[#c9dae6] bg-white py-6 text-base font-medium transition-colors hover:bg-[#f3f8fb]"
               onClick={handleGoogleLogin}
             >
               {/* Google 아이콘 SVG
