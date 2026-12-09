@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Github, Instagram, PencilLine, Plus, Trash2 } from "lucide-react"
 
 import { MarkdownContent } from "@/components/common/markdown-content"
+import { PageIntro } from "@/components/common/page-intro"
 import { HeaderNav } from "@/components/header-nav"
 import { SiteFooter } from "@/components/site-footer"
 import { Button } from "@/components/ui/button"
@@ -191,28 +192,26 @@ export default function TeamPage() {
     >
       <HeaderNav />
 
-      <main className="mx-auto max-w-[1280px] px-4 pb-20 pt-8 sm:px-6 sm:pb-24 sm:pt-10">
-        <div className="mb-14 flex flex-col items-center text-center sm:mb-[72px]">
-          <div className="animate-float mb-8 sm:mb-10">
-            <Image src="/logo.png" alt="Do,um 로고" width={150} height={150} />
-          </div>
-          <h1 className="mb-4 text-[2.35rem] font-black tracking-[-0.04em] text-black sm:text-[4.2rem]">
-            GROW TO GIVE
-          </h1>
-          <p className="text-[1rem] text-[#6f6f6f] sm:text-[1.9rem]">
-            Do,um 운영진 소개
-          </p>
-          {isAdmin ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setEditorState({ mode: "create", staff: null })}
-              className="mt-8 w-full rounded-full border-[#bccfd9] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
-            >
-              <Plus className="size-4" />
-              추가하기
-            </Button>
-          ) : null}
+      <main className="home-container home-section pb-20">
+        <div className="mb-14 sm:mb-16">
+          <PageIntro
+            index="Grow to give"
+            title="운영진 소개"
+            description="두음을 함께 이끌어 가는 운영진입니다."
+            aside={
+              isAdmin ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditorState({ mode: "create", staff: null })}
+                  className="w-full rounded-full border-[#bccfd9] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
+                >
+                  <Plus className="size-4" />
+                  추가하기
+                </Button>
+              ) : null
+            }
+          />
         </div>
 
         {loading ? (
@@ -224,53 +223,22 @@ export default function TeamPage() {
             {error}
           </div>
         ) : (
-          <div className="space-y-[88px]">
+          <div className="space-y-16">
             {leadSection ? (
               <section>
                 <SectionHeading title="회장단" subtitle="Leadership" />
-                {leadSection.members.length === 3 ? (
-                  <div className="space-y-7">
-                    <div className="mx-auto max-w-[420px]">
-                      <MemberCard
-                        member={leadSection.members[0]}
-                        isAdmin={isAdmin}
-                        onEdit={() => setEditorState({ mode: "edit", staff: leadSection.members[0] })}
-                        onDelete={() => handleStaffDelete(leadSection.members[0])}
-                      />
-                    </div>
-                    <div className="mx-auto grid max-w-[860px] gap-7 grid-cols-1 md:grid-cols-2">
-                      {leadSection.members.slice(1).map((member) => (
-                        <MemberCard
-                          key={member.staffId}
-                          member={member}
-                          isAdmin={isAdmin}
-                          onEdit={() => setEditorState({ mode: "edit", staff: member })}
-                          onDelete={() => handleStaffDelete(member)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    className={`mx-auto grid gap-7 ${
-                      leadSection.members.length <= 1
-                        ? "max-w-[420px] grid-cols-1"
-                        : leadSection.members.length === 2
-                          ? "max-w-[860px] grid-cols-1 md:grid-cols-2"
-                          : "max-w-[1280px] grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
-                    }`}
-                  >
-                    {leadSection.members.map((member) => (
-                      <MemberCard
-                        key={member.staffId}
-                        member={member}
-                        isAdmin={isAdmin}
-                        onEdit={() => setEditorState({ mode: "edit", staff: member })}
-                        onDelete={() => handleStaffDelete(member)}
-                      />
-                    ))}
-                  </div>
-                )}
+                {/* Same 3-column grid as the department columns below so the cards share one set of edges. */}
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 xl:gap-8">
+                  {leadSection.members.map((member) => (
+                    <MemberCard
+                      key={member.staffId}
+                      member={member}
+                      isAdmin={isAdmin}
+                      onEdit={() => setEditorState({ mode: "edit", staff: member })}
+                      onDelete={() => handleStaffDelete(member)}
+                    />
+                  ))}
+                </div>
               </section>
             ) : null}
 
@@ -292,7 +260,7 @@ export default function TeamPage() {
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-[24px] border border-black/15 bg-white/55 px-5 py-8 text-center text-sm text-[#6f6f6f]">
+                      <div className="rounded-2xl border border-[#d3e1eb] bg-white/55 px-5 py-8 text-center text-sm text-[#4a5a66]">
                         등록된 운영진이 없습니다.
                       </div>
                     )}
@@ -336,10 +304,10 @@ function MemberCard({
   const instagramUrl = normalizeExternalUrl(member.instagramUrl)
 
   return (
-    <div className="overflow-hidden rounded-[28px] border border-black/45 bg-[#f7f5ef]/90 shadow-[0_16px_36px_rgba(18,30,44,0.08)] backdrop-blur-sm">
+    <div className="overflow-hidden rounded-2xl border border-[#d3e1eb] bg-white/80">
       <div className="flex min-h-[120px] items-start justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-          <div className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-full border border-black/45 bg-[#d9d9d9] sm:h-[58px] sm:w-[58px]">
+          <div className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-full bg-[#e4edf2] sm:h-[58px] sm:w-[58px]">
             {member.profileImage ? (
               <Image
                 src={resolveMediaUrl(member.profileImage) || "/placeholder-user.jpg"}
@@ -351,18 +319,17 @@ function MemberCard({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <p className="truncate text-[1.3rem] font-black leading-tight tracking-[-0.04em] text-black sm:text-[1.8rem]">
+              <p className="truncate text-[1.2rem] font-semibold leading-tight tracking-[-0.015em] text-[#13202a] sm:text-[1.375rem]">
                 {member.name}
               </p>
-              <span className="inline-flex items-center gap-2 text-sm font-semibold tracking-[0.08em] text-[#6f8590]">
-                <span className="h-px w-4 bg-[#b8c9d3]" />
+              <span className="inline-flex items-center gap-2 text-[0.9375rem] font-medium text-[#3d79a8]">
                 {member.role}
               </span>
             </div>
             <MarkdownContent
               content={member.description}
               compact
-              className="mt-1 max-h-[3rem] overflow-hidden text-sm text-[#707070]"
+              className="mt-1 max-h-[3rem] overflow-hidden text-sm text-[#4a5a66]"
             />
           </div>
         </div>
@@ -415,25 +382,9 @@ function SectionHeading({
   compact?: boolean
 }) {
   return (
-    <div className={compact ? "mb-8 text-center" : "mb-8 text-center sm:mb-10"}>
-      {subtitle ? (
-        <p className="mb-3 text-[0.72rem] font-semibold uppercase tracking-[0.36em] text-[#6f8590]">
-          {subtitle}
-        </p>
-      ) : null}
-      <div className="flex items-center justify-center gap-3">
-        <span className="h-px w-8 bg-gradient-to-r from-transparent to-[#9fbfd4]" />
-        <h2
-          className={
-            compact
-              ? "text-[1.9rem] font-black tracking-[-0.03em] text-black"
-              : "text-[2rem] font-black tracking-[-0.03em] text-black sm:text-[2.35rem]"
-          }
-        >
-          {title}
-        </h2>
-        <span className="h-px w-8 bg-gradient-to-l from-transparent to-[#9fbfd4]" />
-      </div>
+    <div className={compact ? "mb-6" : "mb-6 sm:mb-8"}>
+      {subtitle ? <p className="home-index mb-2">{subtitle}</p> : null}
+      <h2 className={compact ? "home-subtitle" : "home-title"}>{title}</h2>
     </div>
   )
 }

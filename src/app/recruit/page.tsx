@@ -3,11 +3,13 @@
 import dynamic from "next/dynamic"
 import Image from "next/image"
 import { useEffect, useState } from "react"
-import { PencilLine, Trash2 } from "lucide-react"
+import { Check, PencilLine, Trash2 } from "lucide-react"
 
 import { MarkdownContent } from "@/components/common/markdown-content"
 import { Button } from "@/components/ui/button"
+import { PageIntro } from "@/components/common/page-intro"
 import { HeaderNav } from "@/components/header-nav"
+import { SiteFooter } from "@/components/site-footer"
 import { useAdminSession } from "@/hooks/use-admin-session"
 import { fetchRecruitContent, updateRecruitContent, type RecruitContent, type RecruitContentWritePayload } from "@/lib/content-api"
 
@@ -174,115 +176,102 @@ export default function RecruitPage() {
         </div>
       </section>
 
-      <section className="py-8 sm:py-12">
-        <div className="mx-auto max-w-3xl px-4">
-          <div className="mb-8 text-center">
-            <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <h1 className="text-center text-2xl font-bold text-gray-900">{recruitContent.overviewTitle}</h1>
-              {isAdmin ? (
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditorOpen(true)}
-                    className="w-full rounded-full border-[#d7e5ee] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
-                  >
-                    <PencilLine className="size-4" />
-                    내용 수정
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void handleRecruitContentDelete()}
-                    disabled={deletingContent}
-                    className="w-full rounded-full border-[#efc9c9] bg-white/80 px-4 text-[#a44a4a] hover:bg-[#fff5f5] sm:w-auto"
-                  >
-                    <Trash2 className="size-4" />
-                    {deletingContent ? "삭제 중..." : "내용 삭제"}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-            <MarkdownContent
-              content={recruitContent.overviewDescription}
-              className="mt-2 text-sm text-gray-600"
-            />
-            {error ? (
-              <p className="mt-4 rounded-2xl border border-[#f1cccc] bg-[#fff6f6] px-4 py-3 text-sm text-[#9a3b3b]">
-                {error}
-              </p>
-            ) : null}
-            {actionError ? (
-              <p className="mt-4 rounded-2xl border border-[#f1cccc] bg-[#fff6f6] px-4 py-3 text-sm text-[#9a3b3b]">
-                {actionError}
-              </p>
-            ) : null}
-            {loading ? <p className="mt-4 text-sm text-gray-500">모집 정보를 불러오는 중입니다...</p> : null}
+      <main className="home-container home-section pb-12">
+        <PageIntro
+          index="Recruit"
+          title={recruitContent.overviewTitle}
+          description={<MarkdownContent content={recruitContent.overviewDescription} className="home-body" />}
+          aside={
+            isAdmin ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditorOpen(true)}
+                  className="w-full rounded-full border-[#d7e5ee] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
+                >
+                  <PencilLine className="size-4" />
+                  내용 수정
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleRecruitContentDelete()}
+                  disabled={deletingContent}
+                  className="w-full rounded-full border-[#efc9c9] bg-white/80 px-4 text-[#a44a4a] hover:bg-[#fff5f5] sm:w-auto"
+                >
+                  <Trash2 className="size-4" />
+                  {deletingContent ? "삭제 중..." : "내용 삭제"}
+                </Button>
+              </div>
+            ) : null
+          }
+        />
+
+        {error ? (
+          <p className="mt-6 rounded-2xl border border-[#f1cccc] bg-[#fff6f6] px-4 py-3 text-sm text-[#9a3b3b]">{error}</p>
+        ) : null}
+        {actionError ? (
+          <p className="mt-6 rounded-2xl border border-[#f1cccc] bg-[#fff6f6] px-4 py-3 text-sm text-[#9a3b3b]">
+            {actionError}
+          </p>
+        ) : null}
+        {loading ? <p className="mt-6 text-sm text-[#4a5a66]">모집 정보를 불러오는 중입니다...</p> : null}
+
+        {/* Each block: label column on the left, content on the right, so sections read as separate units. */}
+        <section className="mt-12 grid gap-6 border-t border-[#c9dae6] pt-10 lg:mt-16 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
+          <div>
+            <h2 className="home-subtitle">모집 일정</h2>
           </div>
+          <ol className="grid gap-4 sm:grid-cols-2">
+            {[
+              { title: recruitContent.applicationPeriodTitle, start: recruitContent.applicationStart, end: recruitContent.applicationEnd },
+              { title: recruitContent.interviewPeriodTitle, start: recruitContent.interviewStart, end: recruitContent.interviewEnd },
+            ].map((step, index) => (
+              <li key={index} className="rounded-2xl border border-[#d3e1eb] bg-white/80 p-6 lg:p-7">
+                <p className="text-base font-medium text-[#3d79a8]">
+                  {index + 1}단계 · {step.title}
+                </p>
+                <p className="mt-4 text-[clamp(1.25rem,1.7vw,1.5rem)] font-semibold leading-snug text-[#13202a]">{step.start}</p>
+                <p className="mt-1 text-base text-[#4a5a66]">~ {step.end}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-gray-200 bg-white p-6">
-              <h3 className="mb-3 text-sm font-bold text-gray-900">{recruitContent.applicationPeriodTitle}</h3>
-              <p className="text-sm text-gray-700">
-                {recruitContent.applicationStart}~<br />
-                {recruitContent.applicationEnd}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-gray-200 bg-white p-6">
-              <h3 className="mb-3 text-sm font-bold text-gray-900">{recruitContent.interviewPeriodTitle}</h3>
-              <p className="text-sm text-gray-700">
-                {recruitContent.interviewStart}~<br />
-                {recruitContent.interviewEnd}
-              </p>
-            </div>
+        <section className="mt-16 grid gap-6 border-t border-[#c9dae6] pt-10 lg:mt-20 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
+          <div>
+            <h2 className="home-subtitle">{recruitContent.targetSectionTitle}</h2>
           </div>
-        </div>
-      </section>
-
-      <section className="py-8 sm:py-12">
-        <div className="mx-auto max-w-3xl px-4">
-          <div className="mb-6 text-center">
-            <h2 className="mb-2 text-2xl font-bold text-gray-900">{recruitContent.targetSectionTitle}</h2>
-            <MarkdownContent content={recruitContent.targetSectionDescription} className="text-sm text-gray-600" />
-          </div>
-
-          <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-8">
-            <div className="space-y-3 text-sm">
+          <div>
+            <MarkdownContent content={recruitContent.targetSectionDescription} className="home-body" />
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2">
               {recruitContent.targetItems.map((item) => (
-                <div key={item} className="flex items-start gap-2">
-                  <span className="font-bold text-[#7CB8E8]">✓</span>
-                  <p className="text-gray-800">{item}</p>
-                </div>
+                <li key={item} className="flex items-start gap-3 rounded-2xl border border-[#d3e1eb] bg-white/80 p-6">
+                  <Check aria-hidden="true" className="mt-1 size-5 shrink-0 text-[#3f8ccb]" />
+                  <span className="text-[1.0625rem] font-medium leading-relaxed text-[#13202a]">{item}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="py-8 sm:py-12">
-        <div className="mx-auto max-w-3xl px-4 text-center">
-          <h2 className="mb-6 text-xl font-bold text-gray-900">{recruitContent.ctaTitle}</h2>
+        <section className="mt-16 flex flex-col items-center gap-6 rounded-3xl border border-[#cfe0ee] bg-[#e3eef7] p-8 text-center lg:mt-20 lg:p-12">
+          <div>
+            <h2 className="home-title">{recruitContent.ctaTitle}</h2>
+            {!applyUrl ? <p className="home-body mt-3">현재 지원 링크가 아직 등록되지 않았습니다.</p> : null}
+          </div>
           <Button
-            size="lg"
             onClick={handleApplyClick}
             disabled={!applyUrl}
-            className="w-full rounded-full bg-[#7CB8E8] px-8 py-5 text-sm font-medium text-white shadow-md transition-all hover:bg-[#6AA8D8] hover:shadow-lg disabled:bg-[#b9d7ee] disabled:text-white sm:w-auto"
+            className="h-14 w-full shrink-0 rounded-full bg-[#13202a] px-8 text-base font-semibold text-white hover:bg-[#2b3d4b] disabled:bg-[#9fb0bc] sm:w-auto"
           >
             {recruitContent.ctaButtonLabel}
           </Button>
-          {!applyUrl ? <p className="mt-3 text-xs text-gray-500">현재 지원 링크가 아직 등록되지 않았습니다.</p> : null}
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <footer className="mt-12 border-t border-gray-300 bg-transparent py-10">
-        <div className="mx-auto max-w-4xl px-4 text-center">
-          <p className="mb-2 text-base font-bold text-gray-900">DO,UM</p>
-          <p className="mb-1 text-xs text-gray-600">소프트웨어융합대학 SW봉사 동아리</p>
-          <p className="mb-4 text-xs text-gray-600">Contact: doum2018@kookmin.ac.kr</p>
-          <p className="text-xs text-gray-500">© DO,UM</p>
-        </div>
-      </footer>
+      <SiteFooter />
 
       <RecruitContentEditorDialog
         open={editorOpen}

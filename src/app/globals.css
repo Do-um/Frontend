@@ -66,6 +66,7 @@
 
 @theme inline {
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: var(--font-space-grotesk), "Pretendard Variable", Pretendard, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -222,3 +223,318 @@
     transform: translate3d(0, 0, 0);
   }
 }
+
+/* Home: scroll reveal. Hidden state applies only once JS marks the element. */
+.reveal[data-reveal="pending"] {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-distance, 20px), 0);
+}
+
+.reveal[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .animate-float {
+    animation: none;
+  }
+}
+
+/* Home: volunteer network map. Loops pause off screen ([data-inview]) and under reduced motion. */
+.net-item {
+  transition: opacity 320ms ease;
+}
+
+.net-root[data-focus="on"] .net-item:not([data-active]) {
+  opacity: 0.22;
+}
+
+.net-route {
+  stroke: #6fa8d6;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition:
+    stroke-dashoffset 1400ms cubic-bezier(0.45, 0, 0.2, 1) var(--draw-delay, 0ms),
+    stroke 240ms ease,
+    stroke-width 240ms ease;
+}
+
+.net-root[data-drawn] .net-route {
+  stroke-dashoffset: 0;
+}
+
+.net-item[data-active] .net-route {
+  stroke: #2f6fa3;
+  stroke-width: 2.6;
+}
+
+/* A short dash travelling hub → region; most of each cycle is idle so motion stays calm. */
+.net-flow {
+  stroke: #f2b82e;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.018 0.982;
+  stroke-dashoffset: 0.018;
+  opacity: 0;
+}
+
+.net-root[data-drawn] .net-flow {
+  animation: net-flow var(--flow-duration, 6s) cubic-bezier(0.5, 0, 0.5, 1) var(--flow-delay, 1s) infinite;
+}
+
+@keyframes net-flow {
+  0% {
+    stroke-dashoffset: 0.018;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 1;
+  }
+  58% {
+    stroke-dashoffset: -0.982;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: -0.982;
+    opacity: 0;
+  }
+}
+
+.net-node-halo {
+  fill: #7cb8e8;
+  opacity: 0.2;
+  transition: opacity 240ms ease;
+}
+
+.net-node-core {
+  fill: #5f9fd3;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  transition: fill 240ms ease;
+}
+
+.net-node[data-active] .net-node-halo {
+  opacity: 0.38;
+}
+
+.net-node[data-selected] .net-node-core {
+  fill: #13202a;
+}
+
+.net-node:focus-visible .net-node-halo,
+.net-hub:focus-visible .net-hub-core {
+  outline: none;
+  stroke: #13202a;
+  stroke-width: 2;
+}
+
+.net-label {
+  fill: #13202a;
+  font-size: 13px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #f4f7f9;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.net-hub-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* The SVG scales down ~45% on phones; keep labels near 11-12px on screen. */
+@media (max-width: 640px) {
+  .net-label {
+    font-size: 21px;
+    stroke-width: 6px;
+  }
+
+  .net-hub-label {
+    font-size: 22px;
+  }
+}
+
+.net-hub-core {
+  fill: #ffd45c;
+  stroke: #13202a;
+  stroke-width: 2;
+}
+
+.net-hub[data-selected] .net-hub-core {
+  fill: #13202a;
+}
+
+.net-ripple {
+  fill: none;
+  stroke: #5f9fd3;
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: net-ripple 4.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+@keyframes net-ripple {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(5.5);
+    opacity: 0;
+  }
+}
+
+.net-root:not([data-inview]) .net-flow,
+.net-root:not([data-inview]) .net-ripple {
+  animation-play-state: paused;
+}
+
+.net-detail {
+  animation: net-detail-in 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes net-detail-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .net-route {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .net-flow,
+  .net-ripple {
+    display: none;
+  }
+
+  .net-detail {
+    animation: none;
+  }
+}
+
+/* Home design tokens. In the components layer so Tailwind utilities can still override spacing per use. */
+/* About: Learn → Grow → Share connector, a slow dashed flow between the nodes. */
+.value-flow {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #bcd6ea 0 10px, transparent 10px 20px);
+  animation: value-flow 1.8s linear infinite;
+}
+
+@keyframes value-flow {
+  to {
+    background-position-x: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .value-flow {
+    animation: none;
+  }
+}
+
+@layer components {
+  .home-container {
+    --home-gutter: clamp(1.25rem, 4vw, 3rem);
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: var(--home-gutter);
+  }
+
+  /* Adjacent sections share their padding, so the gap between two sections is 80–112px. */
+  .home-section {
+    padding-block: clamp(2.5rem, 3.5vw, 3.5rem);
+    scroll-margin-top: 4rem;
+  }
+
+  .home-index {
+    font-size: clamp(1rem, 1.2vw, 1.125rem);
+    font-weight: 500;
+    color: #3d79a8;
+  }
+
+  /* Quiet type: medium weights, near-neutral tracking, generous Korean line height. */
+  .home-brand {
+    font-size: clamp(2rem, 3.9vw, 3.25rem);
+    font-weight: 600;
+    line-height: 1.32;
+    letter-spacing: -0.025em;
+    color: #13202a;
+    word-break: keep-all;
+  }
+
+  .home-title {
+    font-size: clamp(1.625rem, 2.7vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.38;
+    letter-spacing: -0.02em;
+    color: #13202a;
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+
+  .home-subtitle {
+    font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+    color: #13202a;
+    word-break: keep-all;
+  }
+
+  .home-body {
+    font-size: clamp(1rem, 1.15vw, 1.0625rem);
+    line-height: 1.8;
+    color: #4a5a66;
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+
+  .home-link {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #13202a;
+    text-decoration: underline;
+    text-decoration-color: #7cb8e8;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    transition: text-decoration-color 160ms ease;
+  }
+
+  .home-link:hover {
+    text-decoration-color: #13202a;
+  }
+
+  .home-link:focus-visible {
+    outline: 2px solid #5f9fd3;
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
+

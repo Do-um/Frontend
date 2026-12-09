@@ -5,8 +5,11 @@ import Image from "next/image"
 import { useEffect, useMemo, useState } from "react"
 import { PencilLine, Plus, Trash2 } from "lucide-react"
 
-import { MarkdownContent } from "@/components/common/markdown-content"
-import { VolunteerRegionMapSection } from "@/components/home/volunteer-region-map-section"
+import { AboutSection } from "@/components/home/about-section"
+import { ImpactSection } from "@/components/home/impact-section"
+import { JoinSection } from "@/components/home/join-section"
+import { LifeSection } from "@/components/home/life-section"
+import { WhatWeDoSection } from "@/components/home/what-we-do-section"
 import { HeaderNav } from "@/components/header-nav"
 import { SiteFooter } from "@/components/site-footer"
 import { Button } from "@/components/ui/button"
@@ -24,7 +27,7 @@ import {
   type ClubContentWritePayload,
 } from "@/lib/content-api"
 import { resolveMediaUrl } from "@/lib/media"
-import { getStartYearFromRangeValue, getYearsFromRangeValue, sortYearsForFilter } from "@/lib/year-filter"
+import { getStartYearFromRangeValue } from "@/lib/year-filter"
 
 const ClubContentEditorDialog = dynamic(
   () => import("@/components/pages/club-content-editor-dialog").then((module) => module.ClubContentEditorDialog),
@@ -84,10 +87,6 @@ function compareActivities(left: ActivityItem, right: ActivityItem) {
   return right.createdAt.localeCompare(left.createdAt)
 }
 
-function getActivityYears(activity: ActivityItem) {
-  return getYearsFromRangeValue(activity.activityDate || activity.createdAt)
-}
-
 export default function Home() {
   const { isAdmin } = useAdminSession()
   const [clubContent, setClubContent] = useState<ClubContent>(defaultClubContent)
@@ -96,7 +95,6 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [mutationError, setMutationError] = useState("")
-  const [selectedActivityYear, setSelectedActivityYear] = useState("all")
   const [contentEditorOpen, setContentEditorOpen] = useState(false)
   const [deletingProgramId, setDeletingProgramId] = useState<number | null>(null)
   const [deletingActivityId, setDeletingActivityId] = useState<number | null>(null)
@@ -149,23 +147,7 @@ export default function Home() {
     return activities.filter((activity) => activity.activityType === "MAIN")
   }, [activities])
 
-  const availableActivityYears = useMemo(
-    () => sortYearsForFilter(mainActivities.flatMap((activity) => getActivityYears(activity))),
-    [mainActivities],
-  )
-
-  const displayedActivities = useMemo(() => {
-    return mainActivities
-      .filter((activity) => selectedActivityYear === "all" || getActivityYears(activity).includes(selectedActivityYear))
-      .sort(compareActivities)
-      .slice(0, 3)
-  }, [mainActivities, selectedActivityYear])
-
-  useEffect(() => {
-    if (selectedActivityYear !== "all" && !availableActivityYears.includes(selectedActivityYear)) {
-      setSelectedActivityYear("all")
-    }
-  }, [availableActivityYears, selectedActivityYear])
+  const displayedActivities = useMemo(() => [...mainActivities].sort(compareActivities).slice(0, 8), [mainActivities])
 
   function handleProgramSaved(savedProgram: ClubProgramItem) {
     setMutationError("")
@@ -237,288 +219,100 @@ export default function Home() {
 
   return (
     <div
-      className="min-h-screen bg-cover bg-center bg-no-repeat bg-scroll lg:bg-fixed"
+      className="min-h-screen bg-[#f4f7f9] bg-cover bg-center bg-no-repeat bg-scroll text-[#13202a] lg:bg-fixed"
       style={{ backgroundImage: "url('/home-bg.png')" }}
     >
-      <section className="min-h-screen">
+      <section>
         <HeaderNav />
-
         <div className="relative flex min-h-[calc(100svh-76px)] flex-col items-center justify-center px-4 pb-10 pt-4 sm:px-8 sm:pt-6">
-          <div className="flex w-full justify-center">
-            <Image
-              src={resolveMediaUrl(clubContent.heroBannerImageUrl) || "/hero-banner.svg"}
-              alt="DO,UM 배너"
-              width={1200}
-              height={200}
-              className="animate-float w-full max-w-6xl object-contain"
-              priority
-            />
-          </div>
+          <Image
+            src={resolveMediaUrl(clubContent.heroBannerImageUrl) || "/hero-banner.svg"}
+            alt="DO,UM 배너"
+            width={1200}
+            height={200}
+            className="animate-float w-full max-w-6xl object-contain"
+            priority
+          />
+          <Button
+            onClick={() => {
+              document.getElementById("about")?.scrollIntoView({ behavior: "smooth" })
+            }}
+            className="mt-6 h-11 w-full max-w-[11.5rem] rounded-full bg-[#7CB8E8] px-5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#6AA8D8] hover:shadow-lg sm:h-12 sm:max-w-[12.5rem] sm:px-6 sm:text-[0.95rem]"
+          >
+            시작하기
+          </Button>
+        </div>
+      </section>
 
-          <div className="mt-6 flex w-full justify-center">
+      <AboutSection
+        values={[clubContent.learnTitle || "Learn", clubContent.growTitle || "Grow", clubContent.shareTitle || "Share"]}
+        notice={
+          mutationError ? (
+            <p className="mb-10 rounded-2xl bg-[#fbe9e9] px-4 py-3 text-sm text-[#9a3b3b]">{mutationError}</p>
+          ) : null
+        }
+        adminActions={
+          isAdmin ? (
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setContentEditorOpen(true)}
+                className="rounded-full border-[#c9d8e3] bg-white px-4 text-[#355264] hover:bg-[#eef4f9]"
+              >
+                <PencilLine className="size-4" />
+                내용/이미지 수정
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleClubContentDelete()}
+                disabled={deletingClubContent}
+                className="rounded-full border-[#efc9c9] bg-white px-4 text-[#a44a4a] hover:bg-[#fff5f5]"
+              >
+                <Trash2 className="size-4" />
+                {deletingClubContent ? "삭제 중..." : "내용 삭제"}
+              </Button>
+            </div>
+          ) : null
+        }
+      />
+
+      <WhatWeDoSection
+        sectionLabel={clubContent.activitySectionTitle}
+        loading={loading}
+        error={error}
+        programs={programs}
+        mainActivities={mainActivities}
+        isAdmin={isAdmin}
+        deletingProgramId={deletingProgramId}
+        onEdit={(program) => setProgramEditorState({ mode: "edit", program })}
+        onDelete={(program) => void handleProgramDelete(program)}
+        adminAction={
+          isAdmin ? (
             <Button
-              onClick={() => {
-                document.getElementById("about")?.scrollIntoView({ behavior: "smooth" })
-              }}
-              className="h-11 w-full max-w-[11.5rem] rounded-full bg-[#7CB8E8] px-5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#6AA8D8] hover:shadow-lg sm:h-12 sm:max-w-[12.5rem] sm:px-6 sm:text-[0.95rem]"
+              variant="outline"
+              size="sm"
+              onClick={() => setProgramEditorState({ mode: "create", program: null })}
+              className="rounded-full border-[#c9d8e3] bg-white px-4 text-[#355264] hover:bg-[#eef4f9]"
             >
-              시작하기
+              <Plus className="size-4" />
+              추가하기
             </Button>
-          </div>
-        </div>
-      </section>
+          ) : null
+        }
+      />
 
-      <section id="about" className="px-4 py-12 sm:py-16 lg:px-8 lg:py-24">
-        <div className="mx-auto max-w-6xl">
-          <div className="rounded-[28px] border border-gray-300 bg-white/90 p-5 shadow-xl backdrop-blur-sm sm:p-6 lg:p-10">
-            <div className="mb-8 flex flex-col gap-5 lg:mb-10 lg:flex-row lg:items-start lg:justify-between">
-              <div>
-                <h2 className="mb-3 text-2xl font-bold text-gray-900">{clubContent.introTitle}</h2>
-                <p className="mb-1 text-sm text-gray-600">{clubContent.introLead}</p>
-                <MarkdownContent
-                  content={clubContent.introDescription}
-                  className="max-w-3xl text-sm leading-6 text-gray-600"
-                />
-              </div>
-              {isAdmin ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setContentEditorOpen(true)}
-                    className="w-full rounded-full border-[#d7e5ee] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
-                  >
-                    <PencilLine className="size-4" />
-                    내용/이미지 수정
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void handleClubContentDelete()}
-                    disabled={deletingClubContent}
-                    className="w-full rounded-full border-[#efc9c9] bg-white/80 px-4 text-[#a44a4a] hover:bg-[#fff5f5] sm:w-auto"
-                  >
-                    <Trash2 className="size-4" />
-                    {deletingClubContent ? "삭제 중..." : "내용 삭제"}
-                  </Button>
-                </div>
-              ) : null}
-            </div>
+      <ImpactSection activities={mainActivities} loading={loading} error={error} isAdmin={isAdmin} />
 
-            {mutationError ? (
-              <p className="mb-6 rounded-2xl border border-[#f1cccc] bg-[#fff6f6] px-4 py-3 text-sm text-[#9a3b3b]">
-                {mutationError}
-              </p>
-            ) : null}
+      <LifeSection
+        activities={displayedActivities}
+        isAdmin={isAdmin}
+        deletingActivityId={deletingActivityId}
+        onDelete={(activity) => void handleActivityDelete(activity)}
+      />
 
-            <div id="activities" className="mb-12">
-              <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h3 className="text-lg font-bold text-gray-900">{clubContent.activitySectionTitle}</h3>
-                {isAdmin ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setProgramEditorState({ mode: "create", program: null })}
-                    className="w-full rounded-full border-[#d7e5ee] bg-white/80 px-4 text-[#355264] hover:bg-white sm:w-auto"
-                  >
-                    <Plus className="size-4" />
-                    추가하기
-                  </Button>
-                ) : null}
-              </div>
-
-              {loading ? (
-                <p className="text-sm text-gray-500">동아리 정보를 불러오는 중입니다...</p>
-              ) : error ? (
-                <p className="rounded-2xl border border-[#f1cccc] bg-[#fff6f6] px-4 py-3 text-sm text-[#9a3b3b]">
-                  {error}
-                </p>
-              ) : (
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {programs.map((program) => (
-                    <div
-                      key={program.id}
-                      className="relative min-h-[13.5rem] rounded-[24px] border border-[#cfe2f2] bg-[linear-gradient(180deg,#edf5fc_0%,#e6f0f8_100%)] p-5 shadow-[0_10px_26px_rgba(87,122,153,0.12)] sm:h-[13.5rem]"
-                    >
-                      {isAdmin ? (
-                        <div className="absolute right-4 top-4 flex items-center gap-1.5">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => setProgramEditorState({ mode: "edit", program })}
-                            className="rounded-full text-[#355264] hover:bg-white/70"
-                          >
-                            <PencilLine className="size-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => void handleProgramDelete(program)}
-                            disabled={deletingProgramId === program.id}
-                            className="rounded-full text-[#a44a4a] hover:bg-white/70"
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </div>
-                      ) : null}
-
-                      <div className={`flex h-full min-w-0 flex-col ${isAdmin ? "pr-16" : ""}`}>
-                        <p className="min-h-[2.75rem] overflow-hidden text-[1.05rem] font-bold leading-[1.35] tracking-[-0.02em] text-[#1c2a36] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [text-wrap:balance]">
-                          {program.title}
-                        </p>
-                        <MarkdownContent
-                          content={program.description}
-                          compact
-                          className="mt-3 flex-1 overflow-hidden text-[0.95rem] leading-7 text-[#52626d] [text-wrap:pretty]"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <div className="mb-8 flex items-center justify-between gap-4">
-                <h3 className="text-lg font-bold text-gray-900">{clubContent.historySectionTitle}</h3>
-              </div>
-
-              {availableActivityYears.length ? (
-                <div className="mb-6 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedActivityYear("all")}
-                    className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                      selectedActivityYear === "all"
-                        ? "bg-[#1f2730] text-white shadow-sm"
-                        : "border border-[#d7e5ee] bg-white text-[#355264] hover:bg-[#f7fbfd]"
-                    }`}
-                  >
-                    전체
-                  </button>
-                  {availableActivityYears.map((year) => (
-                    <button
-                      key={`home-history-${year}`}
-                      type="button"
-                      onClick={() => setSelectedActivityYear(year)}
-                      className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                        selectedActivityYear === year
-                          ? "bg-[#7cb8e8] text-white shadow-sm"
-                          : "border border-[#d7e5ee] bg-white text-[#355264] hover:bg-[#f7fbfd]"
-                      }`}
-                    >
-                      {year}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-
-              <div className="space-y-8 sm:space-y-10">
-                {!displayedActivities.length ? (
-                  <div className="rounded-2xl border border-[#d7e5ee] bg-[#f8fbfd] px-5 py-4 text-sm text-[#60717d]">
-                    선택한 연도에 등록된 주요활동이 없습니다.
-                  </div>
-                ) : null}
-
-                {displayedActivities.map((activity, index) => (
-                  <div
-                    key={activity.id}
-                    className={`flex flex-col items-start gap-5 sm:gap-6 ${
-                      index % 2 === 0 ? "lg:flex-row" : "lg:flex-row-reverse"
-                    }`}
-                  >
-                    <div className="relative aspect-[4/3] w-full max-w-full overflow-hidden rounded-[20px] bg-[#dbe6ea] sm:max-w-[220px]">
-                      {activity.activityImages[0] ? (
-                        <Image
-                          src={resolveMediaUrl(activity.activityImages[0]) || "/placeholder.svg"}
-                          alt={activity.activityId}
-                          fill
-                          className="object-cover"
-                        />
-                      ) : null}
-                    </div>
-
-                    <div className="flex min-h-[160px] w-full flex-1 flex-col justify-center">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="space-y-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {getActivityYears(activity).map((year) => (
-                              <span
-                                key={`${activity.id}-${year}`}
-                                className="rounded-full border border-[#d7e5ee] bg-[#eef6fb] px-3 py-1 text-xs font-semibold text-[#44657b]"
-                              >
-                                {year}
-                              </span>
-                            ))}
-                          </div>
-                          <p className="text-sm font-semibold text-gray-900">{activity.activityId}</p>
-                        </div>
-                        {isAdmin ? (
-                          <div className="flex items-center gap-2 sm:self-start">
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => void handleActivityDelete(activity)}
-                              disabled={deletingActivityId === activity.id}
-                              className="rounded-full text-[#a44a4a] hover:bg-white/70"
-                            >
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </div>
-                        ) : null}
-                      </div>
-                      <MarkdownContent
-                        content={activity.description}
-                        compact
-                        className="mt-2 max-w-xl text-sm leading-6 text-gray-600"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <VolunteerRegionMapSection />
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 py-12 lg:px-8">
-        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 sm:py-10">
-          <div className="mb-4">
-            <p className="text-sm text-gray-600">{clubContent.studyCaption}</p>
-            <p className="text-lg font-bold text-gray-900">{clubContent.studyTitle}</p>
-          </div>
-
-          <div className="flex flex-col items-start justify-between gap-10 lg:flex-row">
-            <div className="space-y-5">
-              <div>
-                <p className="text-lg font-bold text-gray-900">{clubContent.learnTitle}</p>
-                <MarkdownContent content={clubContent.learnDescription} className="text-base text-gray-600" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-gray-900">{clubContent.growTitle}</p>
-                <MarkdownContent content={clubContent.growDescription} className="text-base text-gray-600" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-gray-900">{clubContent.shareTitle}</p>
-                <MarkdownContent content={clubContent.shareDescription} className="text-base text-gray-600" />
-              </div>
-            </div>
-
-            <div className="h-[14rem] w-full max-w-[28rem] lg:-mt-10 lg:h-[18rem]">
-              <Image
-                src={resolveMediaUrl(clubContent.studyImageUrl) || "/skill.png"}
-                alt="기술 스택 아이콘"
-                width={600}
-                height={472}
-                className="h-full w-full rounded-lg object-contain"
-                priority
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+      <JoinSection />
 
       <SiteFooter />
 
