@@ -97,6 +97,18 @@ today="(statement_timestamp() at time zone 'Asia/Seoul')::date"
   from public.rental_items i join public.rentals r on r.rental_item_id = i.id where i.id = 2")" == t ]]
 echo 'PASS: Today’s rental belongs to the signed-in member and updates available quantity.'
 
+today_rental="$("${psql[@]}" -c "select id from public.rentals where rental_item_id = 2")"
+return_today="select status from public.return_rental($today_rental);"
+expect_sqlstate 42501 direct_update "$(caller "$member_b")
+  update public.rentals set end_date = end_date + 30 where id = $today_rental;"
+expect_sqlstate 42501 other_member_return "$(caller "$member_a") $return_today"
+expect_sqlstate 42501 outsider_return "$(caller "$outsider") $return_today"
+"${psql[@]}" -c "$(caller "$member_b") $return_today" >/dev/null
+[[ "$("${psql[@]}" -c "select r.status = 'RETURNED' and r.returned_at is not null and i.available_quantity = 2
+  from public.rentals r join public.rental_items i on i.id = r.rental_item_id where r.id = $today_rental")" == t ]]
+expect_sqlstate P2002 double_return "$(caller "$member_b") $return_today"
+echo 'PASS: Only the owner returns through the RPC; direct updates are blocked and available quantity is restored.'
+
 mkfifo "$test_dir/a.stdin"
 PGAPPNAME=rental_test_a "${psql[@]}" < "$test_dir/a.stdin" > "$test_dir/a.log" 2>&1 &
 a_pid=$!
@@ -142,3 +154,8 @@ if ! grep -q '[[:space:]]P2001:' "$test_dir/b.log"; then
 fi
 [[ "$("${psql[@]}" -c "select count(*) = 1 and min(user_id) = '101' and sum(quantity) = 1 from public.rentals where rental_item_id = 1")" == t ]]
 echo 'PASS: B waited on A; A committed, B reported insufficient stock, exactly one reservation persisted.'
+
+a_rental="$("${psql[@]}" -c "select id from public.rentals where rental_item_id = 1")"
+"${psql[@]}" -c "$(caller "$admin") select status from public.return_rental($a_rental);" >/dev/null
+[[ "$("${psql[@]}" -c "select status from public.rentals where id = $a_rental")" == RETURNED ]]
+echo 'PASS: An admin can return another member’s rental.'

@@ -950,17 +950,6 @@ async function fetchRentalRowsByItemIds(itemIds: number[]) {
   return (data as RentalRow[]) ?? []
 }
 
-async function fetchRentalRowById(rentalId: number) {
-  const { data, error } = await getSupabase()
-    .from("rentals")
-    .select("id, rental_item_id, user_id, quantity, start_date, end_date, purpose, status, rented_at, returned_at")
-    .eq("id", rentalId)
-    .single()
-
-  throwIfError(error, "대여 기록을 불러오지 못했습니다.")
-  return data as RentalRow
-}
-
 async function fetchActiveRenterNamesByItemIds(itemIds: number[]) {
   if (!itemIds.length) {
     return new Map<number, string[]>()
@@ -980,21 +969,6 @@ async function fetchActiveRenterNamesByItemIds(itemIds: number[]) {
   })
 
   return namesByItem
-}
-
-async function syncRentalItemAvailableQuantity(itemId: number) {
-  const { data: item, error: itemError } = await getSupabase()
-    .from("rental_items")
-    .select("id, name, category, description, total_quantity, available_quantity, item_image, max_rental_days, status, created_at, updated_at")
-    .eq("id", itemId)
-    .single()
-
-  throwIfError(itemError, "대여 물품 정보를 불러오지 못했습니다.")
-
-  const rentals = await fetchRentalRowsByItemIds([itemId])
-  const nextAvailableQuantity = getCurrentAvailableQuantity(item as RentalItemRow, rentals)
-  const { error } = await getSupabase().from("rental_items").update({ available_quantity: nextAvailableQuantity }).eq("id", itemId)
-  throwIfError(error, "대여 가능 수량을 동기화하지 못했습니다.")
 }
 
 async function upsertSingletonRow<T>(
@@ -1534,28 +1508,11 @@ export async function createRental(payload: RentalCreatePayload, _token = getSto
 }
 
 export async function returnRental(rentalId: number, _token = getStoredAccessToken()) {
-  const currentUser = await requireRentalUser()
-  const rental = await fetchRentalRowById(rentalId)
-
-  if (rental.user_id !== String(currentUser.id)) {
-    throw new Error("본인의 대여 기록만 반납할 수 있습니다.")
-  }
-  if (rental.status === "RETURNED") {
-    throw new Error("이미 반납된 대여 기록입니다.")
-  }
-
-  const { data, error } = await getSupabase()
-    .from("rentals")
-    .update({
-      status: "RETURNED",
-      returned_at: new Date().toISOString(),
-    })
-    .eq("id", rentalId)
-    .select("id, rental_item_id, user_id, quantity, start_date, end_date, purpose, status, rented_at, returned_at")
-    .single()
+  await requireRentalUser()
+  // return_rental checks ownership, updates the status, and syncs the item count in one transaction.
+  const { data, error } = await getSupabase().rpc("return_rental", { p_rental_id: rentalId })
 
   throwIfError(error, "반납 처리 중 오류가 발생했습니다.")
-  await syncRentalItemAvailableQuantity(rental.rental_item_id)
   return mapRentalRecord(data as RentalRow)
 }
 
