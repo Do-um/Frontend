@@ -1039,24 +1039,12 @@ async function upsertSingletonRow<T>(
 }
 
 export async function fetchActivities() {
-  const compatibleRows = await fetchIntroduceRows("?œë™ ?°ì´?°ë? ë¶ˆëŸ¬?¤ì? ëª»í–ˆ?µë‹ˆ??")
+  const compatibleRows = await fetchIntroduceRows("활동 데이터를 불러오지 못했습니다.")
   const compatibleImageRows = await fetchActivityImageRows(compatibleRows.map((row) => row.id))
 
   return compatibleRows.map((row) =>
     mapActivity(row, compatibleImageRows.filter((imageRow) => imageRow.introduce_id === row.id)),
   )
-
-  const { data, error } = await getSupabase()
-    .from("introduce")
-    .select("id, activity_id, activity_type, description, activity_date, location, participant_count, participant_names, created_at, updated_at")
-    .order("created_at", { ascending: false })
-
-  throwIfError(error, "활동 데이터를 불러오지 못했습니다.")
-
-  const rows = (data as IntroduceRow[]) ?? []
-  const imageRows = await fetchActivityImageRows(rows.map((row) => row.id))
-
-  return rows.map((row) => mapActivity(row, imageRows.filter((imageRow) => imageRow.introduce_id === row.id)))
 }
 
 export async function fetchProjects() {
@@ -1292,7 +1280,7 @@ export async function fetchRentalSchedule(itemId: number) {
 
 export async function createActivity(payload: ActivityWritePayload, _token = getStoredAccessToken()) {
   await requireAdminUser()
-  const compatibleRow = await insertIntroduceRow(payload, "?œë™???€?¥í•˜ì§€ ëª»í–ˆ?µë‹ˆ??")
+  const compatibleRow = await insertIntroduceRow(payload, "활동을 저장하지 못했습니다.")
 
   if (payload.activityImages.length) {
     const { error: imageError } = await getSupabase().from("introduce_activity_image").insert(
@@ -1302,40 +1290,10 @@ export async function createActivity(payload: ActivityWritePayload, _token = get
         sort_order: index,
       })),
     )
-    throwIfError(imageError, "?œë™ ?´ë?ì§€ë¥??€?¥í•˜ì§€ ëª»í–ˆ?µë‹ˆ??")
-  }
-
-  return mapActivity(compatibleRow, await fetchActivityImageRows([compatibleRow.id]))
-
-  const { data, error } = await getSupabase()
-    .from("introduce")
-    .insert({
-      activity_id: payload.activityId.trim(),
-      activity_type: payload.activityType,
-      description: payload.description.trim(),
-      activity_date: payload.activityDate,
-      location: trimOrNull(payload.location),
-      participant_names: joinLines(payload.participantNames),
-      participant_count: payload.participantNames.length || payload.participantCount,
-    })
-    .select("id, activity_id, activity_type, description, activity_date, location, participant_count, participant_names, created_at, updated_at")
-    .single()
-
-  throwIfError(error, "활동을 저장하지 못했습니다.")
-
-  const row = data as IntroduceRow
-  if (payload.activityImages.length) {
-    const { error: imageError } = await getSupabase().from("introduce_activity_image").insert(
-      payload.activityImages.map((imageUrl, index) => ({
-        introduce_id: row.id,
-        image_url: imageUrl,
-        sort_order: index,
-      })),
-    )
     throwIfError(imageError, "활동 이미지를 저장하지 못했습니다.")
   }
 
-  return mapActivity(row, await fetchActivityImageRows([row.id]))
+  return mapActivity(compatibleRow, await fetchActivityImageRows([compatibleRow.id]))
 }
 
 export async function uploadImageFiles(files: File[], _token = getStoredAccessToken()) {
@@ -1364,10 +1322,10 @@ export async function uploadImageFiles(files: File[], _token = getStoredAccessTo
 
 export async function updateActivity(activityId: number, payload: ActivityWritePayload, _token = getStoredAccessToken()) {
   await requireAdminUser()
-  const compatibleRow = await updateIntroduceRow(activityId, payload, "?œë™???˜ì •?˜ì? ëª»í–ˆ?µë‹ˆ??")
+  const compatibleRow = await updateIntroduceRow(activityId, payload, "활동을 수정하지 못했습니다.")
 
   const { error: compatibleDeleteImageError } = await getSupabase().from("introduce_activity_image").delete().eq("introduce_id", activityId)
-  throwIfError(compatibleDeleteImageError, "ê¸°ì¡´ ?œë™ ?´ë?ì§€ë¥??•ë¦¬?˜ì? ëª»í–ˆ?µë‹ˆ??")
+  throwIfError(compatibleDeleteImageError, "기존 활동 이미지를 정리하지 못했습니다.")
 
   if (payload.activityImages.length) {
     const { error: compatibleInsertImageError } = await getSupabase().from("introduce_activity_image").insert(
@@ -1377,43 +1335,10 @@ export async function updateActivity(activityId: number, payload: ActivityWriteP
         sort_order: index,
       })),
     )
-    throwIfError(compatibleInsertImageError, "?œë™ ?´ë?ì§€ë¥??€?¥í•˜ì§€ ëª»í–ˆ?µë‹ˆ??")
+    throwIfError(compatibleInsertImageError, "활동 이미지를 저장하지 못했습니다.")
   }
 
   return mapActivity(compatibleRow, await fetchActivityImageRows([activityId]))
-
-  const { data, error } = await getSupabase()
-    .from("introduce")
-    .update({
-      activity_id: payload.activityId.trim(),
-      activity_type: payload.activityType,
-      description: payload.description.trim(),
-      activity_date: payload.activityDate,
-      location: trimOrNull(payload.location),
-      participant_names: joinLines(payload.participantNames),
-      participant_count: payload.participantNames.length || payload.participantCount,
-    })
-    .eq("id", activityId)
-    .select("id, activity_id, activity_type, description, activity_date, location, participant_count, participant_names, created_at, updated_at")
-    .single()
-
-  throwIfError(error, "활동을 수정하지 못했습니다.")
-
-  const { error: deleteImageError } = await getSupabase().from("introduce_activity_image").delete().eq("introduce_id", activityId)
-  throwIfError(deleteImageError, "기존 활동 이미지를 정리하지 못했습니다.")
-
-  if (payload.activityImages.length) {
-    const { error: insertImageError } = await getSupabase().from("introduce_activity_image").insert(
-      payload.activityImages.map((imageUrl, index) => ({
-        introduce_id: activityId,
-        image_url: imageUrl,
-        sort_order: index,
-      })),
-    )
-    throwIfError(insertImageError, "활동 이미지를 저장하지 못했습니다.")
-  }
-
-  return mapActivity(data as IntroduceRow, await fetchActivityImageRows([activityId]))
 }
 
 export async function deleteActivity(activityId: number, _token = getStoredAccessToken()) {
