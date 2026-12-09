@@ -626,21 +626,6 @@ function getCurrentAvailableQuantity(item: RentalItemRow, rentals: RentalRow[]) 
   return Math.max(item.total_quantity - reservedToday, 0)
 }
 
-function getMinAvailableQuantityForRange(item: RentalItemRow, rentals: RentalRow[], startDate: string, endDate: string) {
-  const reservedByDate = buildReservedQuantityByDate(rentals)
-  let minAvailable = item.total_quantity
-  let cursor = new Date(`${startDate}T00:00:00`)
-  const end = new Date(`${endDate}T00:00:00`)
-
-  while (cursor <= end) {
-    const key = cursor.toISOString().slice(0, 10)
-    minAvailable = Math.min(minAvailable, item.total_quantity - (reservedByDate.get(key) ?? 0))
-    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1)
-  }
-
-  return Math.max(minAvailable, 0)
-}
-
 function getMaxReservedQuantity(rentals: RentalRow[]) {
   const values = Array.from(buildReservedQuantityByDate(rentals).values())
   return values.length ? Math.max(...values) : 0
@@ -1514,7 +1499,7 @@ export async function updateClubContent(payload: ClubContentWritePayload, _token
 }
 
 export async function createRental(payload: RentalCreatePayload, _token = getStoredAccessToken()) {
-  const currentUser = await requireRentalUser()
+  await requireRentalUser()
   const today = todayKey()
 
   if (!payload.startDate || !payload.endDate) {
@@ -1531,57 +1516,20 @@ export async function createRental(payload: RentalCreatePayload, _token = getSto
   }
 
   const quantity = Number(payload.quantity || 1)
-  if (!Number.isFinite(quantity) || quantity <= 0) {
+  if (!Number.isInteger(quantity) || quantity <= 0) {
     throw new Error("대여 수량은 1개 이상이어야 합니다.")
   }
 
-  const { data: item, error: itemError } = await getSupabase()
-    .from("rental_items")
-    .select("id, name, category, description, total_quantity, available_quantity, item_image, max_rental_days, status, created_at, updated_at")
-    .eq("id", payload.itemId)
-    .single()
-
-  throwIfError(itemError, "대여 물품이 존재하지 않습니다.")
-
-  const itemRow = item as RentalItemRow
-  if (itemRow.status !== "AVAILABLE") {
-    throw new Error("대여 가능한 상태가 아닙니다.")
-  }
-
-  const rentalDays =
-    Math.floor(
-      (new Date(`${payload.endDate}T00:00:00`).getTime() - new Date(`${payload.startDate}T00:00:00`).getTime()) /
-        (1000 * 60 * 60 * 24),
-    ) + 1
-
-  if (rentalDays > itemRow.max_rental_days) {
-    throw new Error(`최대 대여 기간은 ${itemRow.max_rental_days}일입니다.`)
-  }
-
-  const rentals = await fetchRentalRowsByItemIds([payload.itemId])
-  const availableForRange = getMinAvailableQuantityForRange(itemRow, rentals, payload.startDate, payload.endDate)
-
-  if (quantity > availableForRange) {
-    throw new Error(`선택한 기간에 대여 가능한 수량은 ${availableForRange}개입니다.`)
-  }
-
-  const { data, error } = await getSupabase()
-    .from("rentals")
-    .insert({
-      rental_item_id: payload.itemId,
-      user_id: String(currentUser.id),
-      quantity,
-      start_date: payload.startDate,
-      end_date: payload.endDate,
-      purpose: payload.purpose.trim(),
-      status: "RENTED",
-      rented_at: new Date().toISOString(),
-    })
-    .select("id, rental_item_id, user_id, quantity, start_date, end_date, purpose, status, rented_at, returned_at")
-    .single()
+  // create_rental locks the item, checks per-day stock, and inserts in one transaction.
+  const { data, error } = await getSupabase().rpc("create_rental", {
+    p_item_id: payload.itemId,
+    p_quantity: quantity,
+    p_start_date: payload.startDate,
+    p_end_date: payload.endDate,
+    p_purpose: payload.purpose.trim(),
+  })
 
   throwIfError(error, "대여 신청 중 오류가 발생했습니다.")
-  await syncRentalItemAvailableQuantity(payload.itemId)
   return mapRentalRecord(data as RentalRow)
 }
 
