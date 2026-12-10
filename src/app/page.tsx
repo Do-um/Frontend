@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic"
 import Image from "next/image"
 import { useEffect, useMemo, useState } from "react"
-import { PencilLine, Plus, Trash2 } from "lucide-react"
+import { Plus } from "lucide-react"
 
 import { AboutSection } from "@/components/home/about-section"
 import { ImpactSection } from "@/components/home/impact-section"
@@ -20,19 +20,13 @@ import {
   fetchActivities,
   fetchClubContent,
   fetchClubPrograms,
-  updateClubContent,
   type ActivityItem,
   type ClubContent,
   type ClubProgramItem,
-  type ClubContentWritePayload,
 } from "@/lib/content-api"
 import { resolveMediaUrl } from "@/lib/media"
 import { getStartYearFromRangeValue } from "@/lib/year-filter"
 
-const ClubContentEditorDialog = dynamic(
-  () => import("@/components/pages/club-content-editor-dialog").then((module) => module.ClubContentEditorDialog),
-  { ssr: false },
-)
 const ClubProgramEditorDialog = dynamic(
   () => import("@/components/pages/club-program-editor-dialog").then((module) => module.ClubProgramEditorDialog),
   { ssr: false },
@@ -58,24 +52,6 @@ const defaultClubContent: ClubContent = {
   updatedAt: null,
 }
 
-const emptyClubContentPayload: ClubContentWritePayload = {
-  introTitle: "",
-  introLead: "",
-  introDescription: "",
-  heroBannerImageUrl: "",
-  activitySectionTitle: "",
-  historySectionTitle: "",
-  studyCaption: "",
-  studyTitle: "",
-  learnTitle: "",
-  learnDescription: "",
-  growTitle: "",
-  growDescription: "",
-  shareTitle: "",
-  shareDescription: "",
-  studyImageUrl: "",
-}
-
 function compareActivities(left: ActivityItem, right: ActivityItem) {
   const leftStartYear = Number(getStartYearFromRangeValue(left.activityDate) ?? getStartYearFromRangeValue(left.createdAt) ?? 0)
   const rightStartYear = Number(getStartYearFromRangeValue(right.activityDate) ?? getStartYearFromRangeValue(right.createdAt) ?? 0)
@@ -95,10 +71,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [mutationError, setMutationError] = useState("")
-  const [contentEditorOpen, setContentEditorOpen] = useState(false)
   const [deletingProgramId, setDeletingProgramId] = useState<number | null>(null)
   const [deletingActivityId, setDeletingActivityId] = useState<number | null>(null)
-  const [deletingClubContent, setDeletingClubContent] = useState(false)
   const [programEditorState, setProgramEditorState] = useState<{
     mode: "create" | "edit"
     program: ClubProgramItem | null
@@ -198,25 +172,6 @@ export default function Home() {
     }
   }
 
-  async function handleClubContentDelete() {
-    if (!window.confirm("메인 페이지 소개 내용을 모두 삭제할까요?")) {
-      return
-    }
-
-    setMutationError("")
-    setDeletingClubContent(true)
-
-    try {
-      const clearedContent = await updateClubContent(emptyClubContentPayload)
-      setClubContent(clearedContent)
-      setContentEditorOpen(false)
-    } catch (err) {
-      setMutationError(err instanceof Error ? err.message : "메인 페이지 소개 삭제 중 오류가 발생했습니다.")
-    } finally {
-      setDeletingClubContent(false)
-    }
-  }
-
   return (
     <div
       className="min-h-screen bg-[#f4f7f9] bg-cover bg-center bg-no-repeat bg-scroll text-[#13202a] lg:bg-fixed"
@@ -251,31 +206,6 @@ export default function Home() {
             <p className="mb-10 rounded-2xl bg-[#fbe9e9] px-4 py-3 text-sm text-[#9a3b3b]">{mutationError}</p>
           ) : null
         }
-        adminActions={
-          isAdmin ? (
-            <div className="mt-8 flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setContentEditorOpen(true)}
-                className="rounded-full border-[#c9d8e3] bg-white px-4 text-[#355264] hover:bg-[#eef4f9]"
-              >
-                <PencilLine className="size-4" />
-                내용/이미지 수정
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void handleClubContentDelete()}
-                disabled={deletingClubContent}
-                className="rounded-full border-[#efc9c9] bg-white px-4 text-[#a44a4a] hover:bg-[#fff5f5]"
-              >
-                <Trash2 className="size-4" />
-                {deletingClubContent ? "삭제 중..." : "내용 삭제"}
-              </Button>
-            </div>
-          ) : null
-        }
       />
 
       <WhatWeDoSection
@@ -303,7 +233,7 @@ export default function Home() {
         }
       />
 
-      <ImpactSection activities={mainActivities} loading={loading} error={error} isAdmin={isAdmin} />
+      <ImpactSection activities={mainActivities} loading={loading} error={error} />
 
       <LifeSection
         activities={displayedActivities}
@@ -315,13 +245,6 @@ export default function Home() {
       <JoinSection />
 
       <SiteFooter />
-
-      <ClubContentEditorDialog
-        open={contentEditorOpen}
-        content={clubContent}
-        onOpenChange={setContentEditorOpen}
-        onSaved={setClubContent}
-      />
 
       <ClubProgramEditorDialog
         open={Boolean(programEditorState)}

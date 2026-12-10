@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic"
 import Image from "next/image"
+import Link from "next/link"
 import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react"
 import { PencilLine, Plus, Search, Trash2, X } from "lucide-react"
 import type { DateRange } from "react-day-picker"
@@ -594,6 +595,26 @@ export default function RentalPage() {
     } finally {
       setManagingItemId(null)
     }
+  }
+
+  if (sessionLoading || !isLoggedIn) {
+    return (
+      <div
+        className="min-h-screen bg-cover bg-center bg-no-repeat bg-scroll lg:bg-fixed"
+        style={{ backgroundImage: "url('/recruit-bg.png')" }}
+      >
+        <HeaderNav />
+        {sessionLoading ? null : (
+          <main className="home-container home-section pb-20 text-center">
+            <h1 className="home-subtitle">로그인이 필요합니다</h1>
+            <p className="mt-4 text-sm text-[#677680]">물품 대여는 로그인한 회원만 이용할 수 있습니다.</p>
+            <Button asChild className="mt-8 h-11 rounded-full bg-[#1f2730] px-6 text-white hover:bg-[#2c3743]">
+              <Link href="/login?next=%2Frental">로그인하러 가기</Link>
+            </Button>
+          </main>
+        )}
+      </div>
+    )
   }
 
   return (

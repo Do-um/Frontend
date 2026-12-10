@@ -21,10 +21,12 @@ psql=("$pg_bin/psql" -X -qAt -v ON_ERROR_STOP=1 -h "$test_dir" -p 5432 -U "$(id 
 # Keep the local cluster and every connection independent of deployment settings.
 unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS PGTARGETSESSIONATTRS PGAPPNAME
 role_migration="$tests_dir/../migrations/20261208150000_restrict_initial_profile_role.sql"
+# pg_cron exists only on Supabase, not in a plain Postgres test cluster; the purge function itself is still created.
+cron_migration="$tests_dir/../migrations/20261210100100_schedule_activity_application_purge.sql"
 # Apply every migration in deploy order; the role restriction runs after seeding existing accounts.
 migration_args=(-f "$tests_dir/local_auth_fixture.sql")
 for migration in "$tests_dir"/../migrations/*.sql; do
-  [[ "$migration" -ef "$role_migration" ]] || migration_args+=(-f "$migration")
+  [[ "$migration" -ef "$role_migration" || "$migration" -ef "$cron_migration" ]] || migration_args+=(-f "$migration")
 done
 "${psql[@]}" "${migration_args[@]}" >/dev/null
 

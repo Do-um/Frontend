@@ -35,7 +35,7 @@ export function AccessBlockedState({ isLoggedIn }: { isLoggedIn: boolean }) {
       </h2>
       <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-[#677680]">
         {isLoggedIn
-          ? "내기 탭은 두음 회원과 관리자만 노출됩니다. 현재 계정 권한으로는 접근할 수 없습니다."
+          ? "두음 아케이드는 두음 회원과 관리자만 노출됩니다. 현재 계정 권한으로는 접근할 수 없습니다."
           : "이 탭은 두음 회원 이상에게만 노출됩니다. 로그인 후 권한이 확인되면 이용할 수 있습니다."}
       </p>
       <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

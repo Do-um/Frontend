@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { getStoredAccessToken } from "@/lib/auth"
 import {
   createActivity,
+  fetchUniqueClubMembers,
+  formatClubMemberLabel,
   updateActivity,
   type ActivityItem,
   type ActivityType,
@@ -24,6 +26,13 @@ import {
   revokeAssets,
   type LocalImageAsset,
 } from "@/lib/image-assets"
+import {
+  composeLocation,
+  parseLocation,
+  REGION_DISTRICTS,
+  SEOUL_PROVINCE,
+  type LocationParts,
+} from "@/lib/region-districts"
 
 type ActivityEditorDialogProps = {
   open: boolean
@@ -34,12 +43,11 @@ type ActivityEditorDialogProps = {
   onSaved: (activity: ActivityItem) => void
 }
 
-type ActivityFormState = {
+type ActivityFormState = LocationParts & {
   activityId: string
   description: string
   startDate: string
   endDate: string
-  location: string
   participantNames: string
 }
 
@@ -48,9 +56,15 @@ const emptyFormState: ActivityFormState = {
   description: "",
   startDate: "",
   endDate: "",
-  location: "",
+  province: "",
+  district: "",
+  dong: "",
+  detail: "",
   participantNames: "",
 }
+
+const selectClassName =
+  "h-10 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 
 function toParticipantNames(value: string) {
   return value
@@ -95,7 +109,10 @@ function toDateRangeFormState(value: string | null | undefined) {
     }
   }
 
-  const parts = trimmed.split("~").map((part) => part.trim()).filter(Boolean)
+  const parts = trimmed
+    .split("~")
+    .map((part) => part.trim())
+    .filter(Boolean)
 
   if (parts.length >= 2) {
     return {
@@ -140,6 +157,30 @@ export function ActivityEditorDialog({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
   const imageAssetsRef = useRef<LocalImageAsset[]>([])
+  const [rosterLabels, setRosterLabels] = useState<string[]>([])
+  const [rosterPick, setRosterPick] = useState("")
+
+  useEffect(() => {
+    if (!open) return
+    // Roster is optional: without it (or before its migration) the textarea still works.
+    fetchUniqueClubMembers()
+      .then((members) => setRosterLabels(Array.from(new Set(members.map(formatClubMemberLabel)))))
+      .catch(() => setRosterLabels([]))
+  }, [open])
+
+  function addRosterParticipant(value = rosterPick) {
+    const label = value.trim()
+    if (!label) return
+    setForm((current) =>
+      toParticipantNames(current.participantNames).includes(label)
+        ? current
+        : {
+            ...current,
+            participantNames: [...toParticipantNames(current.participantNames), label].join("\n"),
+          },
+    )
+    setRosterPick("")
+  }
 
   useEffect(() => {
     imageAssetsRef.current = imageAssets
@@ -169,7 +210,7 @@ export function ActivityEditorDialog({
         description: activity.description,
         startDate,
         endDate,
-        location: activity.location ?? "",
+        ...parseLocation(activity.location),
         participantNames: activity.participantNames.join("\n"),
       })
       setImageAssets(createAssetsFromUrls(activity.activityImages))
@@ -190,12 +231,22 @@ export function ActivityEditorDialog({
       return
     }
 
+    // 지도는 장소 문자열 맨 앞의 시·도 정식 명칭으로 지역을 판정한다.
+    if (!form.province || (REGION_DISTRICTS[form.province].length && !form.district)) {
+      setError("활동 장소의 시·도와 시·군·구를 선택해 주세요.")
+      return
+    }
+    if (form.province === SEOUL_PROVINCE && !form.dong.trim().endsWith("동")) {
+      setError("서울은 동까지 입력해 주세요. (예: 정릉동)")
+      return
+    }
+
     const payload: ActivityWritePayload = {
       activityId: form.activityId.trim(),
       activityType: activity?.activityType ?? activityType,
       description: form.description.trim(),
       activityDate: buildActivityDateValue(form.startDate, form.endDate),
-      location: form.location.trim() || null,
+      location: composeLocation(form),
       participantNames: toParticipantNames(form.participantNames),
       participantCount: null,
       activityImages: [],
@@ -209,15 +260,17 @@ export function ActivityEditorDialog({
       const uploadedUrls = newFiles.length ? await uploadImageFiles(newFiles, token) : []
       let uploadedIndex = 0
 
-      payload.activityImages = imageAssets.map((asset) => {
-        if (asset.persistedUrl) {
-          return asset.persistedUrl
-        }
+      payload.activityImages = imageAssets
+        .map((asset) => {
+          if (asset.persistedUrl) {
+            return asset.persistedUrl
+          }
 
-        const nextUrl = uploadedUrls[uploadedIndex]
-        uploadedIndex += 1
-        return nextUrl
-      }).filter((url): url is string => Boolean(url))
+          const nextUrl = uploadedUrls[uploadedIndex]
+          uploadedIndex += 1
+          return nextUrl
+        })
+        .filter((url): url is string => Boolean(url))
 
       const saved =
         mode === "edit" && activity
@@ -251,7 +304,8 @@ export function ActivityEditorDialog({
               <div className="mb-4">
                 <h3 className="text-sm font-semibold text-[#243845]">기본 정보</h3>
                 <p className="mt-1 text-xs leading-5 text-[#748690]">
-                  카드 제목과 활동 메타데이터에 함께 반영되는 정보입니다. 날짜는 저장 후 `2024 ~ 2025` 형식으로 표시됩니다.
+                  카드 제목과 활동 메타데이터에 함께 반영되는 정보입니다. 날짜는 저장 후 `2024 ~ 2025` 형식으로
+                  표시됩니다.
                 </p>
               </div>
 
@@ -260,7 +314,12 @@ export function ActivityEditorDialog({
                   <span className="text-sm font-semibold text-[#243845]">활동명</span>
                   <Input
                     value={form.activityId}
-                    onChange={(event) => setForm((current) => ({ ...current, activityId: event.target.value }))}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        activityId: event.target.value,
+                      }))
+                    }
                     placeholder="2025-2 강북엔트리"
                   />
                 </label>
@@ -271,7 +330,10 @@ export function ActivityEditorDialog({
                     type="date"
                     value={form.startDate}
                     onChange={(event) =>
-                      setForm((current) => ({ ...current, startDate: event.target.value }))
+                      setForm((current) => ({
+                        ...current,
+                        startDate: event.target.value,
+                      }))
                     }
                     placeholder="년도-월-일"
                   />
@@ -283,20 +345,87 @@ export function ActivityEditorDialog({
                     type="date"
                     value={form.endDate}
                     onChange={(event) =>
-                      setForm((current) => ({ ...current, endDate: event.target.value }))
+                      setForm((current) => ({
+                        ...current,
+                        endDate: event.target.value,
+                      }))
                     }
                     placeholder="년도-월-일"
                   />
                 </label>
 
-                <label className="space-y-2">
-                  <span className="text-sm font-semibold text-[#243845]">활동 장소</span>
-                  <Input
-                    value={form.location}
-                    onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))}
-                    placeholder="국민대학교 미래관"
-                  />
-                </label>
+                <fieldset className="space-y-2 sm:col-span-2">
+                  <legend className="text-sm font-semibold text-[#243845]">활동 장소</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <select
+                      aria-label="시·도"
+                      required
+                      value={form.province}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          province: event.target.value,
+                          district: "",
+                          dong: "",
+                        }))
+                      }
+                      className={selectClassName}
+                    >
+                      <option value="">시·도 선택</option>
+                      {Object.keys(REGION_DISTRICTS).map((province) => (
+                        <option key={province} value={province}>
+                          {province}
+                        </option>
+                      ))}
+                    </select>
+                    {form.province && REGION_DISTRICTS[form.province].length ? (
+                      <select
+                        aria-label="시·군·구"
+                        required
+                        value={form.district}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            district: event.target.value,
+                          }))
+                        }
+                        className={selectClassName}
+                      >
+                        <option value="">시·군·구 선택</option>
+                        {REGION_DISTRICTS[form.province].map((district) => (
+                          <option key={district} value={district}>
+                            {district}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                    {form.province === SEOUL_PROVINCE ? (
+                      <Input
+                        aria-label="동"
+                        required
+                        value={form.dong}
+                        onChange={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            dong: event.target.value,
+                          }))
+                        }
+                        placeholder="동 (예: 정릉동)"
+                      />
+                    ) : null}
+                    <Input
+                      aria-label="상세 장소"
+                      value={form.detail}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          detail: event.target.value,
+                        }))
+                      }
+                      placeholder="상세 장소 (예: 국민대학교 미래관)"
+                    />
+                  </div>
+                </fieldset>
               </div>
             </section>
 
@@ -314,7 +443,10 @@ export function ActivityEditorDialog({
                   <Textarea
                     value={form.description}
                     onChange={(event) =>
-                      setForm((current) => ({ ...current, description: event.target.value }))
+                      setForm((current) => ({
+                        ...current,
+                        description: event.target.value,
+                      }))
                     }
                     className="min-h-[160px]"
                     placeholder="활동의 목적, 진행 방식, 현장 분위기를 설명해 주세요."
@@ -324,13 +456,50 @@ export function ActivityEditorDialog({
 
                 <label className="space-y-2 sm:col-span-2">
                   <span className="text-sm font-semibold text-[#243845]">참여자 이름</span>
+                  <div className="flex gap-2">
+                    <Input
+                      aria-label="명단에서 참여자 찾기"
+                      list="activity-roster-members"
+                      value={rosterPick}
+                      onChange={(event) => setRosterPick(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault()
+                          addRosterParticipant()
+                        }
+                      }}
+                      placeholder={
+                        rosterLabels.length ? "명단에서 이름 검색 (예: 24 홍길동)" : "참여자 입력 (예: 24 홍길동)"
+                      }
+                    />
+                    <datalist id="activity-roster-members">
+                      {rosterLabels.map((label) => (
+                        <option key={label} value={label} />
+                      ))}
+                    </datalist>
+                    <Button type="button" variant="outline" onClick={() => addRosterParticipant()} className="shrink-0">
+                      추가
+                    </Button>
+                    {/* Club-wide events are recorded as the single participant "두음". */}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => addRosterParticipant("두음")}
+                      className="shrink-0"
+                    >
+                      단체(두음)
+                    </Button>
+                  </div>
                   <Textarea
                     value={form.participantNames}
                     onChange={(event) =>
-                      setForm((current) => ({ ...current, participantNames: event.target.value }))
+                      setForm((current) => ({
+                        ...current,
+                        participantNames: event.target.value,
+                      }))
                     }
                     className="min-h-[132px]"
-                    placeholder={"한 줄에 한 명씩 입력하세요.\n홍길동\n김국민"}
+                    placeholder={"한 줄에 한 명씩 입력하세요.\n24 홍길동\n23 김국민"}
                   />
                 </label>
               </div>

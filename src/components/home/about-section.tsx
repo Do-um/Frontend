@@ -8,10 +8,9 @@ type AboutSectionProps = {
   /** Learn / Grow / Share titles from club content. */
   values: string[]
   notice?: ReactNode
-  adminActions?: ReactNode
 }
 
-export function AboutSection({ values, notice, adminActions }: AboutSectionProps) {
+export function AboutSection({ values, notice }: AboutSectionProps) {
   return (
     <section id="about" className="home-section">
       <div className="home-container">
@@ -39,7 +38,6 @@ export function AboutSection({ values, notice, adminActions }: AboutSectionProps
               스터디와 교육 봉사, 프로젝트, 다양한 교류를 통해 <br className="hidden lg:block" />
               함께 성장하는 경험을 만들어갑니다.
             </p>
-            {adminActions}
           </div>
         </Reveal>
 
