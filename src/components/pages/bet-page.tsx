@@ -335,7 +335,7 @@ export function BetPage() {
                 <Sparkles className="size-3.5" />
                 Bet Lounge
               </p>
-              <h1 className="mt-5 text-3xl font-black tracking-tight text-black sm:mt-6 sm:text-5xl">내기</h1>
+              <h1 className="mt-5 text-3xl font-black tracking-tight text-black sm:mt-6 sm:text-5xl">두음 아케이드</h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-[#677680] sm:mt-4 sm:text-lg">
                 한 대의 PC에서 돌아가며 즐기는 랜덤 당첨 보드입니다. 게임 결과는 바로 기록으로 쌓이고, 룰렛은
                 스핀이 끝나는 즉시 명예의 전당에 자동 반영됩니다.

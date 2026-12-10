@@ -20,6 +20,27 @@ const activityLinks = [
   { href: "/activities/study", label: "스터디" },
 ]
 
+const loungeLinks = [
+  { href: "/lounge/applications", label: "활동신청" },
+  { href: "/bet", label: "아케이드" },
+  { href: "/lounge/wall", label: "담벼락" },
+]
+
+const adminLinks = [
+  { href: "/admin/applications", label: "신청 관리" },
+  { href: "/admin/members", label: "회원 관리" },
+  { href: "/admin/users", label: "권한 관리" },
+]
+
+type DropdownMenu = "intro" | "activities" | "lounge" | "admin"
+
+const dropdownMenus: Record<DropdownMenu, { label: string; links: { href: string; label: string }[] }> = {
+  intro: { label: "소개", links: introLinks },
+  activities: { label: "활동", links: activityLinks },
+  lounge: { label: "멤버 라운지", links: loungeLinks },
+  admin: { label: "관리", links: adminLinks },
+}
+
 const mainLinks = [
   { href: "/recruit", label: "모집" },
   { href: "/rental", label: "대여" },
@@ -28,9 +49,9 @@ const mainLinks = [
 export function HeaderNav() {
   const router = useRouter()
   const pathname = usePathname()
-  const [openMenu, setOpenMenu] = useState<"intro" | "activities" | null>(null)
+  const [openMenu, setOpenMenu] = useState<DropdownMenu | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [mobileOpenMenu, setMobileOpenMenu] = useState<"intro" | "activities" | null>(null)
+  const [mobileOpenMenu, setMobileOpenMenu] = useState<DropdownMenu | null>(null)
   const closeTimerRef = useRef<number | null>(null)
   const { isAdmin, isDoumMember, isLoggedIn, loading: sessionLoading } = useAdminSession()
 
@@ -41,7 +62,7 @@ export function HeaderNav() {
     }
   }
 
-  const handleMenuOpen = (menu: "intro" | "activities") => {
+  const handleMenuOpen = (menu: DropdownMenu) => {
     clearCloseTimer()
     setOpenMenu(menu)
   }
@@ -84,7 +105,62 @@ export function HeaderNav() {
   const mobileLinkClass =
     "flex min-h-11 items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold text-[#18232d] transition-colors hover:bg-[#f3f8fc]"
 
-  const visibleMainLinks = isDoumMember ? [...mainLinks, { href: "/bet", label: "내기" }] : mainLinks
+  const renderDesktopDropdown = (menu: DropdownMenu) => (
+    <div
+      className="relative flex h-11 items-center after:absolute after:left-0 after:top-full after:h-3 after:w-full after:content-['']"
+      onMouseEnter={() => handleMenuOpen(menu)}
+      onMouseLeave={handleMenuClose}
+    >
+      <button
+        type="button"
+        aria-expanded={openMenu === menu}
+        onClick={() => setOpenMenu((current) => (current === menu ? null : menu))}
+        className={desktopLinkClass}
+      >
+        {dropdownMenus[menu].label}
+        <ChevronDown className={`ml-1 size-4 transition-transform ${openMenu === menu ? "rotate-180" : ""}`} />
+      </button>
+
+      {openMenu === menu ? (
+        <div className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2">
+          <div className="min-w-[8.5rem] rounded-2xl border border-[#dbe7ef] bg-white/96 p-1.5 shadow-[0_18px_40px_rgba(36,64,84,0.16)]">
+            {dropdownMenus[menu].links.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpenMenu(null)}
+                className="flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-sm font-medium text-[#223541] transition-colors hover:bg-[#f4f9fc]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+
+  const renderMobileDropdown = (menu: DropdownMenu) => (
+    <div className="rounded-[22px] bg-[#f8fbfd] p-2">
+      <button
+        type="button"
+        onClick={() => setMobileOpenMenu((current) => (current === menu ? null : menu))}
+        className="flex min-h-11 w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-semibold text-[#18232d]"
+      >
+        <span>{dropdownMenus[menu].label}</span>
+        <ChevronDown className={`size-4 transition-transform ${mobileOpenMenu === menu ? "rotate-180" : ""}`} />
+      </button>
+      {mobileOpenMenu === menu ? (
+        <div className="space-y-1 px-1 pb-1">
+          {dropdownMenus[menu].links.map((item) => (
+            <Link key={item.href} href={item.href} className={mobileLinkClass}>
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-black/8 bg-white/72 px-4 py-3 backdrop-blur-md sm:px-6 lg:relative lg:top-auto lg:z-40 lg:bg-transparent lg:px-6 xl:px-8">
@@ -94,86 +170,25 @@ export function HeaderNav() {
         </Link>
 
         <nav className="hidden items-center gap-4 lg:flex xl:gap-6">
-          <div
-            className="relative flex h-11 items-center after:absolute after:left-0 after:top-full after:h-3 after:w-full after:content-['']"
-            onMouseEnter={() => handleMenuOpen("intro")}
-            onMouseLeave={handleMenuClose}
-          >
-            <button
-              type="button"
-              aria-expanded={openMenu === "intro"}
-              onClick={() => setOpenMenu((current) => (current === "intro" ? null : "intro"))}
-              className={desktopLinkClass}
-            >
-              소개
-              <ChevronDown className={`ml-1 size-4 transition-transform ${openMenu === "intro" ? "rotate-180" : ""}`} />
-            </button>
+          {renderDesktopDropdown("intro")}
+          {renderDesktopDropdown("activities")}
 
-            {openMenu === "intro" ? (
-              <div className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2">
-                <div className="min-w-[8.5rem] rounded-2xl border border-[#dbe7ef] bg-white/96 p-1.5 shadow-[0_18px_40px_rgba(36,64,84,0.16)]">
-                  {introLinks.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setOpenMenu(null)}
-                      className="flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-sm font-medium text-[#223541] transition-colors hover:bg-[#f4f9fc]"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          <div
-            className="relative flex h-11 items-center after:absolute after:left-0 after:top-full after:h-3 after:w-full after:content-['']"
-            onMouseEnter={() => handleMenuOpen("activities")}
-            onMouseLeave={handleMenuClose}
-          >
-            <button
-              type="button"
-              aria-expanded={openMenu === "activities"}
-              onClick={() => setOpenMenu((current) => (current === "activities" ? null : "activities"))}
-              className={desktopLinkClass}
-            >
-              활동
-              <ChevronDown className={`ml-1 size-4 transition-transform ${openMenu === "activities" ? "rotate-180" : ""}`} />
-            </button>
-
-            {openMenu === "activities" ? (
-              <div className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2">
-                <div className="min-w-[8.5rem] rounded-2xl border border-[#dbe7ef] bg-white/96 p-1.5 shadow-[0_18px_40px_rgba(36,64,84,0.16)]">
-                  {activityLinks.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setOpenMenu(null)}
-                      className="flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-sm font-medium text-[#223541] transition-colors hover:bg-[#f4f9fc]"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {visibleMainLinks.map((item) => (
+          {mainLinks.map((item) => (
             <Link key={item.href} href={item.href} className={desktopLinkClass}>
               {item.label}
             </Link>
           ))}
+
+          {!sessionLoading && isDoumMember ? renderDesktopDropdown("lounge") : null}
 
           {sessionLoading ? (
             <span aria-hidden="true" className="inline-flex h-11 min-w-[84px] items-center justify-center rounded-full px-3 opacity-0">
               권한 관리
             </span>
           ) : isAdmin ? (
-            <Link href="/admin/users" className={desktopLinkClass}>
-              권한 관리
-            </Link>
+            <>
+              {renderDesktopDropdown("admin")}
+            </>
           ) : null}
 
           {sessionLoading ? (
@@ -206,57 +221,18 @@ export function HeaderNav() {
         <div className="mx-auto mt-3 max-w-[1400px] lg:hidden">
           <div className="max-h-[calc(100svh-5.75rem)] overflow-y-auto rounded-[28px] border border-[#dbe7ef] bg-white/96 p-4 shadow-[0_24px_60px_rgba(33,61,82,0.16)]">
             <div className="space-y-2">
-              <div className="rounded-[22px] bg-[#f8fbfd] p-2">
-                <button
-                  type="button"
-                  onClick={() => setMobileOpenMenu((current) => (current === "intro" ? null : "intro"))}
-                  className="flex min-h-11 w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-semibold text-[#18232d]"
-                >
-                  <span>소개</span>
-                  <ChevronDown
-                    className={`size-4 transition-transform ${mobileOpenMenu === "intro" ? "rotate-180" : ""}`}
-                  />
-                </button>
-                {mobileOpenMenu === "intro" ? (
-                  <div className="space-y-1 px-1 pb-1">
-                    {introLinks.map((item) => (
-                      <Link key={item.href} href={item.href} className={mobileLinkClass}>
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="rounded-[22px] bg-[#f8fbfd] p-2">
-                <button
-                  type="button"
-                  onClick={() => setMobileOpenMenu((current) => (current === "activities" ? null : "activities"))}
-                  className="flex min-h-11 w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-semibold text-[#18232d]"
-                >
-                  <span>활동</span>
-                  <ChevronDown
-                    className={`size-4 transition-transform ${mobileOpenMenu === "activities" ? "rotate-180" : ""}`}
-                  />
-                </button>
-                {mobileOpenMenu === "activities" ? (
-                  <div className="space-y-1 px-1 pb-1">
-                    {activityLinks.map((item) => (
-                      <Link key={item.href} href={item.href} className={mobileLinkClass}>
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+              {renderMobileDropdown("intro")}
+              {renderMobileDropdown("activities")}
 
               <div className="grid gap-2 sm:grid-cols-2">
-                {visibleMainLinks.map((item) => (
+                {mainLinks.map((item) => (
                   <Link key={item.href} href={item.href} className={`${mobileLinkClass} border border-[#e5edf3] bg-white`}>
                     {item.label}
                   </Link>
                 ))}
               </div>
+
+              {!sessionLoading && isDoumMember ? renderMobileDropdown("lounge") : null}
             </div>
 
             <div className="mt-4 border-t border-[#e5edf3] pt-4">
@@ -264,12 +240,9 @@ export function HeaderNav() {
                 {sessionLoading ? (
                   <div className="h-11 rounded-2xl bg-[#f4f7f9]" />
                 ) : isAdmin ? (
-                  <Link
-                    href="/admin/users"
-                    className="flex min-h-11 items-center justify-center rounded-2xl border border-[#dbe7ef] bg-white px-4 py-3 text-sm font-semibold text-[#223541]"
-                  >
-                    권한 관리
-                  </Link>
+                  <>
+                    <div className="sm:col-span-2">{renderMobileDropdown("admin")}</div>
+                  </>
                 ) : null}
 
                 {sessionLoading ? (

@@ -21,11 +21,10 @@ type ImpactSectionProps = {
   activities: ActivityItem[]
   loading: boolean
   error: string
-  isAdmin: boolean
 }
 
 // Our Impact: the volunteer network map plus counts derived from the same MAIN activity records.
-export function ImpactSection({ activities, loading, error, isAdmin }: ImpactSectionProps) {
+export function ImpactSection({ activities, loading, error }: ImpactSectionProps) {
   const [selectedCode, setSelectedCode] = useState<VolunteerRegionCode | null>(null)
   const [hoverCode, setHoverCode] = useState<VolunteerRegionCode | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
@@ -170,12 +169,6 @@ export function ImpactSection({ activities, loading, error, isAdmin }: ImpactSec
                 })}
               </ul>
 
-              {isAdmin && regionMeta.unmappedActivityCount ? (
-                <p className="mt-4 text-sm text-[#4a5a66]">
-                  장소 정보로 지역을 알 수 없는 기록 {regionMeta.unmappedActivityCount}건은 지도에 표시되지 않습니다. 활동 기록의 장소에
-                  시·도 이름을 넣으면 연결됩니다.
-                </p>
-              ) : null}
             </div>
           </Reveal>
         ) : null}

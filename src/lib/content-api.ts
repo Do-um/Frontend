@@ -1746,3 +1746,423 @@ export async function deleteStaff(staffId: number, _token = getStoredAccessToken
   const { error } = await getSupabase().from("introduce_staff").delete().eq("id", staffId)
   throwIfError(error, "운영진 삭제 중 오류가 발생했습니다.")
 }
+
+export type LoungeWallPost = {
+  id: number
+  content: string
+  authorName: string | null
+  isAnonymous: boolean
+  isMine: boolean
+  createdAt: string
+}
+
+// Suggestions only: admins may type any category (빙고, 챌린지 등 학기별 행사).
+export const ACTIVITY_APPLICATION_CATEGORY_SUGGESTIONS = ["MT", "활동 연장", "개총·종총", "운영진 모집", "봉사활동"]
+
+export const SEMESTER_PATTERN = /^\d{4}-[12]$/
+
+// KST: Mar–Aug → YYYY-1, Sep–Dec → YYYY-2, Jan–Feb → (YYYY-1)-2. Same rule as the semester backfill migration.
+export function getCurrentSemester(now = new Date()) {
+  const [year, month] = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).split("-").map(Number)
+  if (month >= 3 && month <= 8) return `${year}-1`
+  return month >= 9 ? `${year}-2` : `${year - 1}-2`
+}
+
+export type ApplicationQuestionType = "single" | "multi" | "short" | "long"
+
+export const APPLICATION_QUESTION_TYPE_LABELS: Record<ApplicationQuestionType, string> = {
+  single: "하나 고르기",
+  multi: "여러 개 고르기",
+  short: "짧은 답",
+  long: "긴 답",
+}
+
+// Same shape the DB check is_valid_application_questions enforces.
+export type ApplicationQuestion = {
+  id: string
+  type: ApplicationQuestionType
+  label: string
+  required: boolean
+  options: string[]
+}
+
+export type ApplicationAnswers = Record<string, string | string[]>
+
+export type ActivityApplication = {
+  id: number
+  semester: string
+  category: string
+  title: string
+  description: string
+  memoGuide: string
+  deadline: string | null
+  questions: ApplicationQuestion[]
+  paymentRequired: boolean
+  paymentAccount: string
+  paymentAmount: number | null
+  createdAt: string
+}
+
+export type ActivityApplicationResponse = {
+  id: number
+  applicationId: number
+  userId: number
+  userName: string
+  userEmail: string
+  studentId: string
+  attending: boolean
+  memo: string
+  answers: ApplicationAnswers
+  paymentConfirmed: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type ActivityApplicationWritePayload = Omit<ActivityApplication, "id" | "createdAt">
+
+type LoungeWallPostRow = {
+  id: number
+  content: string
+  author_name: string | null
+  is_anonymous: boolean
+  is_mine: boolean
+  created_at: string
+}
+
+type ActivityApplicationRow = {
+  id: number
+  semester: string
+  category: string
+  title: string
+  description: string
+  memo_guide: string
+  deadline: string | null
+  questions: ApplicationQuestion[] | null
+  payment_required: boolean
+  payment_account: string
+  payment_amount: number | null
+  created_at: string
+}
+
+type ActivityApplicationResponseRow = {
+  id: number
+  application_id: number
+  user_id: number
+  student_id: string | null
+  attending: boolean
+  memo: string
+  answers: ApplicationAnswers | null
+  payment_confirmed: boolean
+  created_at: string
+  updated_at: string
+  users: { name: string; email: string } | null
+}
+
+function mapActivityApplicationResponse(row: ActivityApplicationResponseRow): ActivityApplicationResponse {
+  return {
+    id: row.id,
+    applicationId: row.application_id,
+    userId: row.user_id,
+    userName: row.users?.name ?? "",
+    userEmail: row.users?.email ?? "",
+    studentId: row.student_id ?? "",
+    attending: row.attending,
+    memo: row.memo,
+    answers: row.answers ?? {},
+    paymentConfirmed: row.payment_confirmed,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+const ACTIVITY_RESPONSE_COLUMNS = "id, application_id, user_id, student_id, attending, memo, answers, payment_confirmed, created_at, updated_at, users(name, email)"
+
+export async function fetchLoungeWallPosts() {
+  // RPC hides the author of anonymous posts; the table itself is not readable.
+  const { data, error } = await getSupabase().rpc("list_lounge_wall_posts")
+  throwIfError(error, "담벼락 글을 불러오지 못했습니다.")
+
+  return ((data as LoungeWallPostRow[]) ?? []).map(
+    (row): LoungeWallPost => ({
+      id: row.id,
+      content: row.content,
+      authorName: row.author_name,
+      isAnonymous: row.is_anonymous,
+      isMine: row.is_mine,
+      createdAt: row.created_at,
+    }),
+  )
+}
+
+export async function createLoungeWallPost(content: string, isAnonymous: boolean) {
+  if (!content.trim()) {
+    throw new Error("내용을 입력해 주세요.")
+  }
+
+  const { error } = await getSupabase()
+    .from("lounge_wall_posts")
+    .insert({ content: content.trim(), is_anonymous: isAnonymous })
+  throwIfError(error, "글 등록 중 오류가 발생했습니다.")
+}
+
+export async function deleteLoungeWallPost(postId: number) {
+  const { error } = await getSupabase().rpc("delete_lounge_wall_post", { p_post_id: postId })
+  throwIfError(error, "글 삭제 중 오류가 발생했습니다.")
+}
+
+export async function fetchActivityApplications() {
+  const { data, error } = await getSupabase()
+    .from("activity_applications")
+    .select("id, semester, category, title, description, memo_guide, deadline, questions, payment_required, payment_account, payment_amount, created_at")
+    .order("created_at", { ascending: false })
+  throwIfError(error, "활동신청 목록을 불러오지 못했습니다.")
+
+  return ((data as ActivityApplicationRow[]) ?? []).map(
+    (row): ActivityApplication => ({
+      id: row.id,
+      semester: row.semester,
+      category: row.category,
+      title: row.title,
+      description: row.description,
+      memoGuide: row.memo_guide,
+      deadline: row.deadline,
+      questions: row.questions ?? [],
+      paymentRequired: row.payment_required,
+      paymentAccount: row.payment_account,
+      paymentAmount: row.payment_amount,
+      createdAt: row.created_at,
+    }),
+  )
+}
+
+// Ids are assigned here; questions are fixed once answers exist, so they never need renumbering.
+function normalizeApplicationQuestions(questions: ApplicationQuestion[]) {
+  return questions.map((question, index): ApplicationQuestion => {
+    const isChoice = question.type === "single" || question.type === "multi"
+    const options = isChoice ? Array.from(new Set(question.options.map((option) => option.trim()).filter(Boolean))) : []
+    if (!question.label.trim()) {
+      throw new Error(`${index + 1}번 질문 내용을 입력해 주세요.`)
+    }
+    if (isChoice && !options.length) {
+      throw new Error(`${index + 1}번 질문의 선택지를 한 개 이상 입력해 주세요.`)
+    }
+    return { id: `q${index + 1}`, type: question.type, label: question.label.trim(), required: question.required, options }
+  })
+}
+
+function toPaymentColumns(payload: Pick<ActivityApplication, "paymentRequired" | "paymentAccount" | "paymentAmount">) {
+  if (payload.paymentRequired && !payload.paymentAccount.trim()) {
+    throw new Error("입금받을 계좌를 입력해 주세요.")
+  }
+  if (payload.paymentAmount !== null && !(Number.isInteger(payload.paymentAmount) && payload.paymentAmount >= 0)) {
+    throw new Error("금액은 0 이상의 숫자로 입력해 주세요.")
+  }
+  return {
+    payment_required: payload.paymentRequired,
+    payment_account: payload.paymentRequired ? payload.paymentAccount.trim() : "",
+    payment_amount: payload.paymentRequired ? payload.paymentAmount : null,
+  }
+}
+
+export async function createActivityApplication(payload: ActivityApplicationWritePayload) {
+  await requireAdminUser()
+  if (!payload.title.trim()) {
+    throw new Error("제목을 입력해 주세요.")
+  }
+  if (!payload.category.trim()) {
+    throw new Error("분류를 입력해 주세요.")
+  }
+  if (!SEMESTER_PATTERN.test(payload.semester)) {
+    throw new Error("학기는 2027-1 형식으로 입력해 주세요.")
+  }
+  const questions = normalizeApplicationQuestions(payload.questions)
+
+  const { error } = await getSupabase().from("activity_applications").insert({
+    semester: payload.semester,
+    category: payload.category.trim(),
+    title: payload.title.trim(),
+    description: payload.description.trim(),
+    memo_guide: payload.memoGuide.trim(),
+    deadline: payload.deadline || null,
+    questions,
+    ...toPaymentColumns(payload),
+  })
+  throwIfError(error, "활동신청 등록 중 오류가 발생했습니다.")
+}
+
+export async function deleteActivityApplication(applicationId: number) {
+  await requireAdminUser()
+  const { error } = await getSupabase().from("activity_applications").delete().eq("id", applicationId)
+  throwIfError(error, "활동신청 삭제 중 오류가 발생했습니다.")
+}
+
+export async function fetchMyActivityApplicationResponses() {
+  const currentUser = await requireRentalUser()
+  // Admins can read every response, so filter to the caller explicitly.
+  const { data, error } = await getSupabase()
+    .from("activity_application_responses")
+    .select(ACTIVITY_RESPONSE_COLUMNS)
+    .eq("user_id", currentUser.id)
+  throwIfError(error, "내 신청 내역을 불러오지 못했습니다.")
+
+  return ((data as unknown as ActivityApplicationResponseRow[]) ?? []).map(mapActivityApplicationResponse)
+}
+
+export const STUDENT_ID_PATTERN = /^20[0-9]{6}$/
+
+export async function submitActivityApplicationResponse(
+  applicationId: number,
+  studentId: string,
+  attending: boolean,
+  memo: string,
+  answers: ApplicationAnswers,
+) {
+  await requireRentalUser()
+  if (!STUDENT_ID_PATTERN.test(studentId)) {
+    throw new Error("학번은 20으로 시작하는 8자리로 입력해 주세요. (예: 20261234)")
+  }
+  // One response per member per application: resubmitting overwrites the previous answer.
+  // The DB trigger validates answers against the application's questions.
+  const { error } = await getSupabase()
+    .from("activity_application_responses")
+    .upsert(
+      { application_id: applicationId, student_id: studentId, attending, memo: memo.trim(), answers: attending ? answers : {} },
+      { onConflict: "application_id,user_id" },
+    )
+  throwIfError(error, "신청 저장 중 오류가 발생했습니다. 마감된 신청인지 확인해 주세요.")
+}
+
+export async function deleteActivityApplicationResponse(responseId: number) {
+  const { error } = await getSupabase().from("activity_application_responses").delete().eq("id", responseId)
+  throwIfError(error, "신청 삭제 중 오류가 발생했습니다.")
+}
+
+export async function fetchAllActivityApplicationResponses() {
+  await requireAdminUser()
+  const { data, error } = await getSupabase()
+    .from("activity_application_responses")
+    .select(ACTIVITY_RESPONSE_COLUMNS)
+    .order("created_at", { ascending: true })
+  throwIfError(error, "신청 내역을 불러오지 못했습니다.")
+
+  return ((data as unknown as ActivityApplicationResponseRow[]) ?? []).map(mapActivityApplicationResponse)
+}
+
+export type ClubMember = { id: number; name: string; department: string; entryYear: string }
+
+export async function fetchClubMembers(semester: string) {
+  await requireAdminUser()
+  const { data, error } = await getSupabase()
+    .from("club_members")
+    .select("id, name, department, entry_year")
+    .eq("semester", semester)
+    .order("name", { ascending: true })
+  throwIfError(error, "회원 명단을 불러오지 못했습니다.")
+
+  return ((data as { id: number; name: string; department: string; entry_year: string }[]) ?? []).map(
+    (row): ClubMember => ({ id: row.id, name: row.name, department: row.department, entryYear: row.entry_year }),
+  )
+}
+
+// Only 이름, 학과, 학번 are sent (the RPC stores an HMAC of 학번); the roster file never leaves the browser.
+export async function replaceClubMembers(semester: string, members: { name: string; department: string; studentId: string }[]) {
+  await requireAdminUser()
+  if (!SEMESTER_PATTERN.test(semester)) {
+    throw new Error("학기는 2027-1 형식으로 입력해 주세요.")
+  }
+  const payload = members.map(({ name, department, studentId }) => ({ name, department, studentId }))
+  const { data, error } = await getSupabase().rpc("replace_club_members", { p_semester: semester, p_members: payload })
+  throwIfError(error, "회원 명단 저장 중 오류가 발생했습니다.")
+  return data as number
+}
+
+export async function deleteClubMembers(semester: string) {
+  await requireAdminUser()
+  const { error } = await getSupabase().from("club_members").delete().eq("semester", semester)
+  throwIfError(error, "회원 명단 삭제 중 오류가 발생했습니다.")
+}
+
+export type UniqueClubMember = { name: string; department: string; entryYear: string }
+
+// Everyone who has appeared on any semester roster, deduplicated by full 학번 (HMAC) on the server.
+export async function fetchUniqueClubMembers() {
+  await requireAdminUser()
+  const { data, error } = await getSupabase().rpc("list_unique_club_members")
+  throwIfError(error, "누적 회원 명단을 불러오지 못했습니다.")
+  return (data as UniqueClubMember[]) ?? []
+}
+
+// Same "24 홍길동" form the activity participant list already uses.
+export const formatClubMemberLabel = (member: { entryYear: string; name: string }) => `${member.entryYear} ${member.name}`
+
+export type ActivityApplicationTemplate = Pick<
+  ActivityApplication,
+  "category" | "description" | "memoGuide" | "questions" | "paymentRequired" | "paymentAccount" | "paymentAmount"
+> & { id: number; name: string }
+
+export async function fetchActivityApplicationTemplates() {
+  await requireAdminUser()
+  const { data, error } = await getSupabase()
+    .from("activity_application_templates")
+    .select("id, name, category, description, memo_guide, questions, payment_required, payment_account, payment_amount")
+    .order("name", { ascending: true })
+  throwIfError(error, "템플릿을 불러오지 못했습니다.")
+
+  return (
+    (data as (Pick<ActivityApplicationRow, "category" | "description" | "memo_guide" | "questions" | "payment_required" | "payment_account" | "payment_amount"> & {
+      id: number
+      name: string
+    })[]) ?? []
+  ).map(
+    (row): ActivityApplicationTemplate => ({
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      description: row.description,
+      memoGuide: row.memo_guide,
+      questions: row.questions ?? [],
+      paymentRequired: row.payment_required,
+      paymentAccount: row.payment_account,
+      paymentAmount: row.payment_amount,
+    }),
+  )
+}
+
+// Saving under an existing name overwrites that template (this is how templates are edited).
+export async function saveActivityApplicationTemplate(name: string, payload: Omit<ActivityApplicationTemplate, "id" | "name">) {
+  await requireAdminUser()
+  if (!name.trim()) {
+    throw new Error("템플릿 이름을 입력해 주세요.")
+  }
+  const { error } = await getSupabase()
+    .from("activity_application_templates")
+    .upsert(
+      {
+        name: name.trim(),
+        category: payload.category.trim(),
+        description: payload.description.trim(),
+        memo_guide: payload.memoGuide.trim(),
+        questions: normalizeApplicationQuestions(payload.questions),
+        ...toPaymentColumns(payload),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "name" },
+    )
+  throwIfError(error, "템플릿 저장 중 오류가 발생했습니다.")
+}
+
+export async function deleteActivityApplicationTemplate(templateId: number) {
+  await requireAdminUser()
+  const { error } = await getSupabase().from("activity_application_templates").delete().eq("id", templateId)
+  throwIfError(error, "템플릿 삭제 중 오류가 발생했습니다.")
+}
+
+// Admin-only RPC; members cannot change payment_confirmed (DB trigger pins it).
+export async function setActivityResponsePayment(responseId: number, confirmed: boolean) {
+  await requireAdminUser()
+  const { error } = await getSupabase().rpc("set_activity_response_payment", {
+    p_response_id: responseId,
+    p_confirmed: confirmed,
+  })
+  throwIfError(error, "입금 확인 저장 중 오류가 발생했습니다.")
+}
