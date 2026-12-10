@@ -2,7 +2,7 @@
 -- 6-month application purge (e.g. 활동 연장 each semester).
 begin;
 
--- 학번 is kept as entered (admin-only read, purged with the response after 6 months).
+-- 학번 is kept as entered (admin-only read, purged with the response after 1 year, see 20261210160000).
 alter table public.activity_application_responses
   add column if not exists student_id varchar(8);
 

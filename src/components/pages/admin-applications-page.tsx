@@ -122,7 +122,7 @@ export function AdminApplicationsPage() {
         <PageIntro
           index="Admin"
           title="활동신청 관리"
-          description="활동신청을 열고, 들어온 신청을 확인합니다. 6개월이 지난 신청과 응답은 매일 자동 삭제됩니다."
+          description="활동신청을 열고, 들어온 신청을 확인합니다. 1년이 지난 신청과 응답은 매일 자동 삭제됩니다."
         />
 
         {error ? <p className="rounded-xl bg-[#fbe9e9] px-4 py-3 text-sm text-[#9a3b3b]">{error}</p> : null}
